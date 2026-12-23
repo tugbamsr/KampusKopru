@@ -346,6 +346,24 @@ function MarmaraMap({ city, onCity }: { city: string; onCity: (city: string) => 
   </div>
 }
 
+class ReviewErrorBoundary extends React.Component<{ children: React.ReactNode; onClose: () => void }, { error: string | null }> {
+  state = { error: null as string | null }
+  static getDerivedStateFromError(err: unknown) { return { error: err instanceof Error ? err.message : 'Değerlendirme penceresi açılamadı.' } }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-xl">
+            <h3 className="text-base font-extrabold text-slate-900">Pencere Açılamadı</h3>
+            <p className="text-sm text-red-700">{this.state.error}</p>
+            <button type="button" onClick={this.props.onClose} className="rounded-xl bg-blue-900 px-4 py-2 text-sm font-bold text-white">Kapat</button>
+          </div>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
 export default function App() {
   const [sessionId, setSessionId] = useState(readSession)
   const [accounts, setAccounts] = useLocal<Account[]>('accounts-v2', legacyAccounts())
@@ -598,7 +616,7 @@ export default function App() {
         <SupabaseConfigNotice />
       </main>
     </div>
-    {reviewTarget && <MentoringReviewModal appointmentId={reviewTarget.appointmentId} studentId={session?.id ?? profile.email} alumniId={reviewTarget.alumniId} alumniName={reviewTarget.alumniName} onClose={() => setReviewTarget(null)} onSubmitted={() => { setReviewTarget(null) }} />}
+    {reviewTarget && <ReviewErrorBoundary onClose={() => setReviewTarget(null)}><MentoringReviewModal appointmentId={reviewTarget.appointmentId} studentId={session?.id ?? profile?.email ?? 'demo-student'} alumniId={reviewTarget.alumniId} alumniName={reviewTarget.alumniName} onClose={() => setReviewTarget(null)} onSubmitted={() => { setReviewTarget(null) }} /></ReviewErrorBoundary>}
     {panel && <Modal key={panel.kind} title={panel.kind === 'account' ? 'Demo Hesabı' : panel.kind === 'search' ? 'KampüsKöprü’de Ara' : panel.kind === 'notifications' ? 'Bildirimler' : panel.kind === 'booking' ? 'Kahve Molası Randevusu' : panel.kind === 'apply' ? 'Başvuru Formu' : panel.kind === 'person' ? 'Mezun Profili' : panel.kind === 'job' ? 'Kariyer Fırsatı' : 'Etkinlik Detayı'} close={() => setPanel(null)}>
       {panel.kind === 'account' && <><p className="mb-3 text-sm text-muted">Bir rol seç ve örnek profille giriş yap veya demo profilini kişiselleştir. Kayıtlı hesabın değişmez; ona dönmek için yeniden giriş yap.</p><div className="mb-4 grid gap-2 sm:grid-cols-3">{roles.map((r, i) => <button key={r} aria-pressed={chooseRole === r} onClick={() => { setChooseRole(r); setToast('') }} className={`${button} border ${chooseRole === r ? 'border-brand bg-[#eaf2fc] text-brand' : 'border-line text-navy hover:bg-canvas'}`}><Icon name={i === 2 ? 'shield' : i === 1 ? 'users' : 'user'} size={17}/>{r}</button>)}</div>{create && chooseRole !== 'Üniversite Yöneticisi' ? <form className="grid gap-3" noValidate onSubmit={(e) => {
         e.preventDefault()
