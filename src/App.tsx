@@ -1,4 +1,5 @@
-﻿﻿import { MentoringReviewModal } from './components/MentoringReviewModal'
+﻿import React from 'react'
+﻿import { MentoringReviewModal } from './components/MentoringReviewModal'
 import { fetchAlumniDirectory } from './supabase-data'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
