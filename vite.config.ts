@@ -1,14 +1,10 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
+﻿import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 
-<<<<<<< HEAD
 import siteConfiguration from './.figma/make/site.json'
-=======
-
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
 
 
 // Vite config — https://vitejs.dev/config/
@@ -25,10 +21,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
 react(),
       tailwindcss(),
-<<<<<<< HEAD
       figmaSiteConfiguration(siteConfiguration),
-=======
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
       figmaMissedUpdateReload(),
@@ -59,7 +52,6 @@ react(),
   }
 })
 
-<<<<<<< HEAD
 type FigmaSiteConfiguration = {
   title?: string
   description?: string
@@ -86,9 +78,6 @@ type FigmaSiteConfiguration = {
     addBypassLinks?: boolean
   }
 }
-=======
-
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
 
 /** Applies /.figma/make/site.json to the generated document shell. */
 function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {

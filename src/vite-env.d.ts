@@ -1,5 +1,4 @@
-/// <reference types="vite/client" />
-<<<<<<< HEAD
+﻿/// <reference types="vite/client" />
 
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL?: string
@@ -9,5 +8,3 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
-=======
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a

@@ -1,13 +1,8 @@
-<<<<<<< HEAD
-﻿import { MentoringReviewModal } from './components/MentoringReviewModal'
+﻿﻿import { MentoringReviewModal } from './components/MentoringReviewModal'
 import { fetchAlumniDirectory } from './supabase-data'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { getSupabaseConfigStatus } from './supabase-config'
-=======
-import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
 
 const paths = {
   home: 'M3 10l9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 21v-7h6v7',
@@ -179,14 +174,11 @@ function PageTitle({ title, description, icon }: { title: string; description: s
   return <div className="mb-6 flex items-start gap-4"><span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#e4effb] text-brand"><Icon name={icon} size={24}/></span><div><h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1><p className="mt-1 text-sm font-medium text-muted">{description}</p></div></div>
 }
 function Empty({ children }: { children: ReactNode }) { return <p className={`${card} p-5 text-sm font-semibold text-muted`}>{children}</p> }
-<<<<<<< HEAD
 function SupabaseConfigNotice() {
   const status = getSupabaseConfigStatus()
   if (status.configured) return null
   return <p role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-900">{status.error}</p>
 }
-=======
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
 function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="grid gap-1.5 text-sm font-extrabold">{label}{children}</label> }
 const hex = (bytes: Uint8Array) => Array.from(bytes, (n) => n.toString(16).padStart(2, '0')).join('')
 async function passwordVerifier(password: string, salt: string) {
@@ -315,10 +307,7 @@ function AuthScreen({ accounts, onSave, onEnter, initialMessage }: { accounts: A
         </section>
       </div>
       <p className="mt-4 text-center text-sm font-semibold text-muted">Pilot sürüm · Demo hesapları yalnızca bu tarayıcıda saklanır. Gerçek şifreni kullanma.</p>
-<<<<<<< HEAD
       <SupabaseConfigNotice />
-=======
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
     </main>
   </div>
 }
@@ -459,22 +448,14 @@ export default function App() {
 
   function records(list: Entry[], manage = false) {
     if (!list.length) return <Empty>Henüz gösterilecek kayıt yok.</Empty>
-<<<<<<< HEAD
     return <div className={`${card} divide-y divide-line`}>{list.map((e) => <div key={e.key} className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0 break-words"><p className="font-extrabold">{titleOf(e)}</p><p className="mt-1 text-sm text-muted">{kindText[e.kind]}{manage && ` · ${e.name}`}{e.date && ` · ${e.date}`}</p>{manage && e.email && <p className="mt-1 text-sm text-muted">{e.email}</p>}{e.note && <p className="mt-1 text-sm text-muted">{e.note}</p>}</div><div className="flex flex-wrap items-center gap-2"><Tag color={e.status === 'Reddedildi' ? 'amber' : e.status === 'Onaylandı' || e.status === 'Kayıtlı' ? 'green' : 'blue'}>{e.status}</Tag>{manage && e.status === 'Beklemede' && <><button className={outline} onClick={() => updateEntry(e, 'Onaylandı')}>Onayla</button><button className={outline} onClick={() => updateEntry(e, 'Reddedildi')}>Reddet</button></>}{manage && e.status === 'Gönderildi' && <button className={outline} onClick={() => updateEntry(e, 'İncelendi')}>İncelendi olarak işaretle</button>}{!manage && e.status !== 'Reddedildi' && e.status !== 'İncelendi' && <button className={outline} onClick={() => removeEntry(e, 'Kaydın iptal edildi.')}>İptal et</button>}{!manage && e.kind === 'mentoring' && (e.status === 'Onaylandı' || e.status === 'Tamamlandı') && <button className={solid} onClick={() => setReviewTarget({ appointmentId: e.key, alumniId: e.target, alumniName: titleOf(e) ?? 'Mezun' })}>Değerlendir</button>}</div></div>)}</div>
-=======
-    return <div className={`${card} divide-y divide-line`}>{list.map((e) => <div key={e.key} className="flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0 break-words"><p className="font-extrabold">{titleOf(e)}</p><p className="mt-1 text-sm text-muted">{kindText[e.kind]}{manage && ` · ${e.name}`}{e.date && ` · ${e.date}`}</p>{manage && e.email && <p className="mt-1 text-sm text-muted">{e.email}</p>}{e.note && <p className="mt-1 text-sm text-muted">{e.note}</p>}</div><div className="flex flex-wrap items-center gap-2"><Tag color={e.status === 'Reddedildi' ? 'amber' : e.status === 'Onaylandı' || e.status === 'Kayıtlı' ? 'green' : 'blue'}>{e.status}</Tag>{manage && e.status === 'Beklemede' && <><button className={outline} onClick={() => updateEntry(e, 'Onaylandı')}>Onayla</button><button className={outline} onClick={() => updateEntry(e, 'Reddedildi')}>Reddet</button></>}{manage && e.status === 'Gönderildi' && <button className={outline} onClick={() => updateEntry(e, 'İncelendi')}>İncelendi olarak işaretle</button>}{!manage && e.status !== 'Reddedildi' && e.status !== 'İncelendi' && <button className={outline} onClick={() => removeEntry(e, 'Kaydın iptal edildi.')}>İptal et</button>}</div></div>)}</div>
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
   }
 
   function personCard(p: typeof alumni[number], coffee = false) {
     return <article key={p.id} className={`${card} flex min-w-0 flex-col items-start p-4`}>
       <div className="mb-3 flex w-full items-start justify-between gap-1"><Avatar name={p.name} photo={p.photo} big />{p.mentor && <Tag color="green"><span className="size-1.5 rounded-full bg-emerald-600" />Mentor</Tag>}</div>
       <h3 className="font-extrabold tracking-tight">{p.name}</h3><p className="mt-0.5 text-sm font-semibold text-muted">{p.title}</p><p className="mt-0.5 text-sm font-extrabold text-brand">{p.company}</p>
-<<<<<<< HEAD
       <p className="mt-3 mb-3 flex items-center gap-1 text-sm text-muted"><Icon name="map" size={15}/>{p.city}</p>{alumniRatings[p.id]?.count ? <p className="mb-3 text-xs font-extrabold text-amber-700">★ {alumniRatings[p.id].avg.toFixed(1)} ({alumniRatings[p.id].count})</p> : null}
-=======
-      <p className="mt-3 mb-3 flex items-center gap-1 text-sm text-muted"><Icon name="map" size={15}/>{p.city}</p>
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
       <div className="mt-auto grid w-full gap-2"><button className={`${outline} w-full px-2`} onClick={() => setPanel({ kind: 'person', id: p.id })}>Profili Gör<Icon name="arrow" size={15}/></button>{coffee && <button className={`${solid} w-full px-2`} onClick={() => booking(p.id)}>Randevu Seç<Icon name="calendar" size={15}/></button>}</div>
     </article>
   }
@@ -611,15 +592,10 @@ export default function App() {
           <div className="mb-6 grid gap-3 sm:grid-cols-3">{(Object.keys(kindText) as RecordKind[]).map((kind) => <button key={kind} aria-pressed={recordFilter === kind} onClick={() => setRecordFilter(recordFilter === kind ? '' : kind)} className={`${card} p-4 text-left hover:border-brand ${recordFilter === kind ? 'ring-2 ring-brand' : ''}`}><strong className="block text-2xl font-extrabold">{entries.filter((entry) => entry.kind === kind).length}</strong><span className="text-sm font-bold text-muted">{kindText[kind]} Kayıtları</span></button>)}</div><BlockTitle title="Pilot İşlem Kayıtları" action={recordFilter ? 'Tüm kayıtları göster' : undefined} onAction={() => setRecordFilter('')}/>{records(entries.filter((entry) => !recordFilter || recordFilter === entry.kind), true)}
         </>}
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm font-semibold text-muted"><span>KampüsKöprü · Üniversite Kariyer Ağı</span><span>Pilot sürüm · Veriler yalnızca bu tarayıcıda saklanır.</span></footer>
-<<<<<<< HEAD
         <SupabaseConfigNotice />
       </main>
     </div>
     {reviewTarget && <MentoringReviewModal appointmentId={reviewTarget.appointmentId} studentId={session?.id ?? profile.email} alumniId={reviewTarget.alumniId} alumniName={reviewTarget.alumniName} onClose={() => setReviewTarget(null)} onSubmitted={() => { setReviewTarget(null) }} />}
-=======
-      </main>
-    </div>
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
     {panel && <Modal key={panel.kind} title={panel.kind === 'account' ? 'Demo Hesabı' : panel.kind === 'search' ? 'KampüsKöprü’de Ara' : panel.kind === 'notifications' ? 'Bildirimler' : panel.kind === 'booking' ? 'Kahve Molası Randevusu' : panel.kind === 'apply' ? 'Başvuru Formu' : panel.kind === 'person' ? 'Mezun Profili' : panel.kind === 'job' ? 'Kariyer Fırsatı' : 'Etkinlik Detayı'} close={() => setPanel(null)}>
       {panel.kind === 'account' && <><p className="mb-3 text-sm text-muted">Bir rol seç ve örnek profille giriş yap veya demo profilini kişiselleştir. Kayıtlı hesabın değişmez; ona dönmek için yeniden giriş yap.</p><div className="mb-4 grid gap-2 sm:grid-cols-3">{roles.map((r, i) => <button key={r} aria-pressed={chooseRole === r} onClick={() => { setChooseRole(r); setToast('') }} className={`${button} border ${chooseRole === r ? 'border-brand bg-[#eaf2fc] text-brand' : 'border-line text-navy hover:bg-canvas'}`}><Icon name={i === 2 ? 'shield' : i === 1 ? 'users' : 'user'} size={17}/>{r}</button>)}</div>{create && chooseRole !== 'Üniversite Yöneticisi' ? <form className="grid gap-3" noValidate onSubmit={(e) => {
         e.preventDefault()

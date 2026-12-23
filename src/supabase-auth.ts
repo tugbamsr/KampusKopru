@@ -1,9 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
-<<<<<<< HEAD
+﻿import { createClient } from '@supabase/supabase-js'
 import { getSupabaseConfigStatus, requireSupabaseConfig } from './supabase-config'
-=======
-import { projectId, publicAnonKey } from '../utils/supabase/info'
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
 
 type MemberRegistration = {
   email: string
@@ -20,14 +16,9 @@ let client: ReturnType<typeof createClient> | undefined
 
 /** Opt-in only. The existing demo never imports or calls this module. */
 export function getSupabaseClient() {
-<<<<<<< HEAD
   const { url, anonKey } = requireSupabaseConfig()
   if (!client) {
     client = createClient(url, anonKey, {
-=======
-  if (!client) {
-    client = createClient(`https://${projectId}.supabase.co`, publicAnonKey, {
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
       auth: {
         storageKey: 'kampuskopru-supabase-auth-v1',
         flowType: 'pkce',
@@ -40,11 +31,8 @@ export function getSupabaseClient() {
   return client
 }
 
-<<<<<<< HEAD
 export { getSupabaseConfigStatus }
 
-=======
->>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
 function callbackUrl() {
   return new URL(import.meta.env.BASE_URL, window.location.origin).href
 }
