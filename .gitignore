@@ -3,7 +3,10 @@ dist/
 build/
 .cache/
 .env*
+<<<<<<< HEAD
 !.env.example
+=======
+>>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo
@@ -20,4 +23,7 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+<<<<<<< HEAD
 .env.local
+=======
+>>>>>>> c3320cac8dd2c03387a2bdb8c96a7fd92089b24a
