@@ -545,8 +545,15 @@ export default function App() {
       <p className="mb-2 px-3 text-xs font-extrabold tracking-[.13em] text-muted">MENÜ</p>
       <nav aria-label="Ana gezinme" className="grid gap-1">{nav.map((n) => <button key={n.id} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-extrabold ${page === n.id ? 'bg-[#e8f1fc] text-[#1c5796]' : 'text-muted hover:bg-canvas hover:text-navy'}`}><Icon name={n.icon} size={19}/>{n.label}</button>)}</nav>
       <p className="mt-7 mb-2 px-3 text-xs font-extrabold tracking-[.13em] text-muted">HESAP</p>
-      <nav aria-label="Hesap gezinmesi" className="grid gap-1"><button aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${page === 'profile' ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`}><Icon name="user" size={19}/>Profilim</button><button aria-current={page === 'settings' ? 'page' : undefined} onClick={() => go('settings')} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${page === 'settings' ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`}><Icon name="shield" size={19}/>Ayarlar</button><button aria-current={page === 'inbox' ? 'page' : undefined} onClick={() => go('inbox')} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${page === 'inbox' ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`}><Icon name="mail" size={19}/>Mesaj Kutum</button><button aria-current={page === 'following' ? 'page' : undefined} onClick={() => go('following')} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${page === 'following' ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`}><Icon name="users" size={19}/>Takip Edilenler</button><button aria-current={page === 'saved' ? 'page' : undefined} onClick={() => go('saved')} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${page === 'saved' ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`}><Icon name="bookmark" size={19}/>Kaydedilenler</button>{role === 'Üniversite Yöneticisi' && <button aria-current={page === 'admin' ? 'page' : undefined} onClick={() => go('admin')} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${page === 'admin' ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`}><Icon name="shield" size={19}/>Yönetim Paneli</button>}</nav>
-      <button type="button" onClick={signOut} className="mt-1 flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-extrabold text-muted hover:bg-canvas"><Icon name="logout" size={19}/>Çıkış Yap</button>
+      {role === 'Üniversite Yöneticisi' && (
+  <button
+    aria-current={page === 'admin' ? 'page' : undefined}
+    onClick={() => go('admin')}
+    className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${page === 'admin' ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`}
+  >
+    <Icon name="shield" size={19} />Yönetim Paneli
+  </button>
+)}
       <div className="mt-auto rounded-2xl border border-[#dce9f8] bg-[#eef5fe] p-3"><span className="flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-brand"><Icon name="sparkle" size={15}/> DEMO MODU</span><p className="mt-1.5 text-sm font-semibold leading-snug text-muted">Farklı rollerle ağı keşfet.</p><button onClick={openAccount} className={`${link} mt-1`}>Rolü Değiştir <Icon name="arrow" size={15}/></button></div>
     </aside>
     <div className="lg:pl-[234px]">
@@ -631,13 +638,9 @@ export default function App() {
           </form>
           <section className="mt-6"><BlockTitle title={role === 'Mezun' ? 'Gelen Mentorluk Talepleri' : 'İşlem Geçmişim'}/>{role === 'Mezun' ? records(incoming, true) : records(own)}</section>
         </>}
-        {page === 'settings' && <SettingsPanel reviewCount={0} messageCount={0} onClearLocal={() => { localStorage.removeItem('kk_reviews'); localStorage.removeItem('kk_messages'); window.location.reload() }} onAnnounce={(msg) => announce(msg)}
-        isFollowing={followedIds.includes(person.id)}
-        onToggleFollow={(al) => toggleFollow(al.id, al.name)}
-        isSaved={savedItems.some((x) => x.kind === 'alumni' && x.id === person.id)}
-        onToggleSave={(al) => handleToggleSave({ id: al.id, kind: 'alumni', title: al.name, subtitle: [al.title, al.company].filter(Boolean).join(' ? '), meta: al.city })} />}
+        
         {page === 'following' && <FollowingPanel followedIds={followedIds} onToggleFollow={toggleFollow} onOpenProfile={(id) => setPanel({ kind: 'person', id })} />}
-        {page === 'saved' && <SavedPanel items={savedItems} onRemove={(kind, id) => setSavedItems((prev) => { const next = prev.filter((x) => !(x.kind === kind && x.id === id)); saveList(next); announce('Kaydedilenlerden ??kar?ld?.'); return next })} onOpen={(item) => { if (item.kind === 'alumni') setPanel({ kind: 'person', id: item.id }); else if (item.kind === 'job') setPanel({ kind: 'job', id: item.id }); else setPanel({ kind: 'event', id: item.id }) }} onClearAll={() => { setSavedItems([]); saveList([]); announce('Kaydedilenler temizlendi.') }} />}
+        
         {page === 'inbox' && <InboxPanel senderName={profile.name} onAnnounce={(msg) => announce(msg)} />}
         {page === 'admin' && role === 'Üniversite Yöneticisi' && <>
           <PageTitle title="Yönetim Paneli" description="Bu tarayıcıdaki demo taleplerini, başvuruları ve etkinlik kayıtlarını yönet." icon="shield"/>
