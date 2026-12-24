@@ -7,11 +7,14 @@
     <title>KampüsKöprü — Üniversite Kariyer Ağı</title>
     <!-- figma:head-end -->
     <link rel="icon" type="image/webp" href="/favicon-v3.webp?v=3" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#1c5796" />
 </head>
   <body>
     <!-- figma:body-start -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- figma:body-end -->
-  </body>
+    <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))}</script>
+</body>
 </html>

@@ -1,0 +1,130 @@
+[
+  {
+    "id": "scene1",
+    "audio_file": "C:\\Users\\Tugba\\Desktop\\KampüsKöprü\\odev-video\\audio\\scene1.mp3",
+    "display": "Bir üniversiteyi sadece kampüs duvarları mı oluşturur? Dijital çağda kesinlikle hayır!",
+    "tts": "Bir üniversiteyi sadece kampüs duvarları mı oluşturur? Dijital çağda kesinlikle hayır!",
+    "marks": [
+      {
+        "type": "SentenceBoundary",
+        "offset": 0.1,
+        "duration": 3.579386,
+        "text": "Bir üniversiteyi sadece kampüs duvarları mı oluşturur?"
+      },
+      {
+        "type": "SentenceBoundary",
+        "offset": 3.629386,
+        "duration": 2.5109649,
+        "text": "Dijital çağda kesinlikle hayır!"
+      }
+    ]
+  },
+  {
+    "id": "scene2",
+    "audio_file": "C:\\Users\\Tugba\\Desktop\\KampüsKöprü\\odev-video\\audio\\scene2.mp3",
+    "display": "2007'den beri büyüyen Bilecik Şeyh Edebali Üniversitesi; 11 fakültesi, 20.000+ öğrencisi ve Gülümbe'deki YBS bölümüyle geleceğin dijital gücünü yetiştiriyor.",
+    "tts": "2007'den beri büyüyen Bilecik Şeyh Edebali Üniversitesi; 11 fakültesi, 20 bini aşkın öğrencisi ve Gülümbe Kampüsü'ndeki Yönetim Bilişim Sistemleri bölümüyle geleceğin dijital gücünü yetiştiriyor.",
+    "marks": [
+      {
+        "type": "SentenceBoundary",
+        "offset": 0.1,
+        "duration": 11.342544,
+        "text": "2007'den beri büyüyen Bilecik Şeyh Edebali Üniversitesi; 11 fakültesi, 20 bini aşkın öğrencisi ve Gülümbe Kampüsü'ndeki Yönetim Bilişim Sistemleri bölümüyle geleceğin dijital gücünü yetiştiriyor."
+      }
+    ]
+  },
+  {
+    "id": "scene3",
+    "audio_file": "C:\\Users\\Tugba\\Desktop\\KampüsKöprü\\odev-video\\audio\\scene3.mp3",
+    "display": "Mezunlarımız, Valilik, Belediye, Bilecik TSO, BEBKA, OSB'ler ve TÜBİTAK... Sizler en güçlü dış paydaşlarımızsınız.",
+    "tts": "Mezunlarımız, Valilik, Belediye, Bilecik TSO, BEBKA, OSB'ler ve TÜBİTAK... Sizler bizim için sadece dış çevre değil; en güçlü dış paydaşlarımızsınız.",
+    "marks": [
+      {
+        "type": "SentenceBoundary",
+        "offset": 0.1,
+        "duration": 5.7504386,
+        "text": "Mezunlarımız, Valilik, Belediye, Bilecik TSO, BEBKA, OSB'ler ve TÜBİTAK..."
+      },
+      {
+        "type": "SentenceBoundary",
+        "offset": 5.8004386,
+        "duration": 5.5592105,
+        "text": "Sizler bizim için sadece dış çevre değil; en güçlü dış paydaşlarımızsınız."
+      }
+    ]
+  },
+  {
+    "id": "scene4",
+    "audio_file": "C:\\Users\\Tugba\\Desktop\\KampüsKöprü\\odev-video\\audio\\scene4.mp3",
+    "display": "BEBKA destekli girişimcilik merkezimiz, Siber Vatan programı ve sanayi odaklı Ar-Ge ile bilgi sınıfta kalmıyor; şehrimize değer katıyor.",
+    "tts": "BEBKA destekli girişimcilik merkezimiz, Siber Vatan programı ve sanayi odaklı Ar-Ge ile bilgi sınıfta kalmıyor; şehrimizin ekonomisine değer katıyor.",
+    "marks": [
+      {
+        "type": "SentenceBoundary",
+        "offset": 0.1,
+        "duration": 8.5684211,
+        "text": "BEBKA destekli girişimcilik merkezimiz, Siber Vatan programı ve sanayi odaklı Ar-Ge ile bilgi sınıfta kalmıyor; şehrimizin ekonomisine değer katıyor."
+      }
+    ]
+  },
+  {
+    "id": "scene5",
+    "audio_file": "C:\\Users\\Tugba\\Desktop\\KampüsKöprü\\odev-video\\audio\\scene5.mp3",
+    "display": "Dijital çağda paydaş ilişkileri; güven, iletişim ve ortak değer demektir. Biz YBS öğrencileri, iş dünyasıyla dijital köprü kuran nesiliz.",
+    "tts": "Dijital çağda paydaş ilişkileri; güven, iletişim ve ortak değer demektir. Biz YBS öğrencileri de üniversiteyle iş dünyası arasında dijital köprü kuran nesiliz.",
+    "marks": [
+      {
+        "type": "SentenceBoundary",
+        "offset": 0.1,
+        "duration": 5.0157895,
+        "text": "Dijital çağda paydaş ilişkileri; güven, iletişim ve ortak değer demektir."
+      },
+      {
+        "type": "SentenceBoundary",
+        "offset": 5.0657895,
+        "duration": 6.0416667,
+        "text": "Biz YBS öğrencileri de üniversiteyle iş dünyası arasında dijital köprü kuran nesiliz."
+      }
+    ]
+  },
+  {
+    "id": "scene6",
+    "audio_file": "C:\\Users\\Tugba\\Desktop\\KampüsKöprü\\odev-video\\audio\\scene6.mp3",
+    "display": "İlim ve fen için kayıt ve şart yoktur. Aynı şehirde değil, aynı hedefte buluşalım!",
+    "tts": "İlim ve fen için kayıt ve şart yoktur. Aynı şehirde değil, aynı hedefte buluşalım!",
+    "marks": [
+      {
+        "type": "SentenceBoundary",
+        "offset": 0.1,
+        "duration": 2.8666667,
+        "text": "İlim ve fen için kayıt ve şart yoktur."
+      },
+      {
+        "type": "SentenceBoundary",
+        "offset": 2.9166667,
+        "duration": 3.0263158,
+        "text": "Aynı şehirde değil, aynı hedefte buluşalım!"
+      }
+    ]
+  },
+  {
+    "id": "scene7",
+    "audio_file": "C:\\Users\\Tugba\\Desktop\\KampüsKöprü\\odev-video\\audio\\scene7.mp3",
+    "display": "Ortak projeler, staj ve iş birlikleri için BŞEÜ YBS sizleri bekliyor. Bilecik'in yarınlarını birlikte kodlayalım!",
+    "tts": "Ortak projeler, staj ve iş birlikleri için Bilecik Şeyh Edebali Üniversitesi YBS sizleri bekliyor. Bilecik'in yarınlarını birlikte kodlayalım!",
+    "marks": [
+      {
+        "type": "SentenceBoundary",
+        "offset": 0.1,
+        "duration": 6.1890351,
+        "text": "Ortak projeler, staj ve iş birlikleri için Bilecik Şeyh Edebali Üniversitesi YBS sizleri bekliyor."
+      },
+      {
+        "type": "SentenceBoundary",
+        "offset": 6.2390351,
+        "duration": 2.8618421,
+        "text": "Bilecik'in yarınlarını birlikte kodlayalım!"
+      }
+    ]
+  }
+]
