@@ -7,6 +7,11 @@ const resolvePhotoUrl = (photo?: number | string): string | undefined => {
   return photo
 }
 
+export interface EarnedBadgeItem {
+  id: string
+  label: string
+}
+
 export interface AlumniPerson {
   id: string
   name: string
@@ -35,6 +40,7 @@ export interface AlumniMessage {
 export const AlumniProfileModal: React.FC<{
   person: AlumniPerson | null
   senderName: string
+  earnedBadges?: EarnedBadgeItem[]
   onClose: () => void
   onBookCoffee: (person: AlumniPerson) => void
   onAnnounce: (msg: string) => void
@@ -45,6 +51,7 @@ export const AlumniProfileModal: React.FC<{
 }> = ({
   person,
   senderName,
+  earnedBadges = [],
   onClose,
   onBookCoffee,
   onAnnounce,
@@ -120,9 +127,19 @@ export const AlumniProfileModal: React.FC<{
               </div>
             )}
             <div>
-              <span className="inline-flex items-center rounded-full bg-[#e8f1fc] px-3 py-1 text-xs font-extrabold text-[#1c5796]">
-                {person.mentor ? 'Aktif Mentor · Kahve Molası Açık' : 'Mezun Profili'}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center rounded-full bg-[#e8f1fc] px-3 py-1 text-xs font-extrabold text-[#1c5796]">
+                  {person.mentor ? 'Aktif Mentor · Kahve Molası Açık' : 'Mezun Profili'}
+                </span>
+                {earnedBadges.map((badge) => (
+                  <span
+                    key={badge.id}
+                    className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-800"
+                  >
+                    ✓ {badge.label}
+                  </span>
+                ))}
+              </div>
               <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">{person.name}</h2>
               <p className="text-sm font-semibold text-muted sm:text-base">
                 {[person.title, person.company].filter(Boolean).join(' · ') || 'Kariyer bilgisi belirtilmedi'}

@@ -1,5 +1,6 @@
 ﻿import React, { useState } from 'react'
 import { submitMentoringReview } from '../supabase-reviews'
+import type { MentoringReviewRow } from '../supabase-reviews'
 
 interface Props {
   appointmentId: string
@@ -33,10 +34,11 @@ export const MentoringReviewModal: React.FC<Props> = ({
         rating,
         comment,
       })
+      const row = saved as MentoringReviewRow | null | undefined
       onSubmitted?.({
-        id: saved?.id,
-        rating,
-        comment: comment.trim(),
+        id: row?.id,
+        rating: row?.rating ?? rating,
+        comment: row?.comment ?? comment.trim(),
       })
     } catch {
       // Supabase 401/RLS veya demo ID durumunda yerel kayda dus

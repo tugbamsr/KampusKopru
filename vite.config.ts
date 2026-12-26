@@ -4,8 +4,22 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import siteConfiguration from './.figma/make/site.json'
+function loadSiteConfiguration(): FigmaSiteConfiguration {
+  const siteConfigPath = path.resolve(__dirname, '.figma/make/site.json')
+  try {
+    if (fs.existsSync(siteConfigPath)) {
+      return JSON.parse(fs.readFileSync(siteConfigPath, 'utf8')) as FigmaSiteConfiguration
+    }
+  } catch {
+    // Fallback to defaults when .figma/make/site.json is absent (e.g. standalone/Vercel builds).
+  }
+  return {
+    title: 'KampüsKöprü — Üniversite Kariyer Ağı',
+    language: 'tr',
+  }
+}
 
+const siteConfiguration = loadSiteConfiguration()
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -19,7 +33,7 @@ export default defineConfig(({ mode }) => {
       minify: !emitSourcemaps,
     },
     plugins: [
-react(),
+      react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
       figmaPublicDirSync(),
@@ -37,17 +51,17 @@ react(),
       },
     },
     server: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
-      port: parseInt(process.env.PORT || '8443'),
-      strictPort: true,
+      host: process.env.FIGMA_DEV_SERVER_HOST || '127.0.0.1',
+      port: parseInt(process.env.PORT || '5173', 10),
+      strictPort: false,
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
         ignored: ['**/.figma/**'],
       },
     },
     preview: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
-      port: parseInt(process.env.PORT || '8443'),
+      host: process.env.FIGMA_DEV_SERVER_HOST || '127.0.0.1',
+      port: parseInt(process.env.PREVIEW_PORT || '4173', 10),
     },
   }
 })
@@ -91,10 +105,8 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
     return html.replace(`<!-- ${slotName} -->`, content)
   }
 
-  const title = config.title ?? "Figma Make App"
+  const title = config.title ?? 'Figma Make App'
   const description = config.description ?? ''
-  // Imported HTML keeps its own favicon. New Makes use PNG because Google Search does not
-  // support SVG favicons, even though browsers do.
   const favicon = config.icons?.icon ?? '/favicon.png'
   const socialImage = config.openGraph?.image ?? ''
   const language = sanitizeHtmlValue(config.language) || 'en'
@@ -224,19 +236,6 @@ function figmaSiteConfiguration(config: FigmaSiteConfiguration): Plugin {
   }
 }
 
-/**
- * Replay the most recent build error to clients that connect after
- * it was first broadcast. Vite buffers an error payload only while
- * no clients are connected and clears the buffer on the first
- * reconnect (see `bufferedMessage` in `createWebSocketServer`), so
- * if the preview iframe reloads after Vite already delivered an
- * error to a live socket, the new socket misses the payload and
- * the overlay stays hidden even though the build is still broken.
- * We intercept `ws.send` to remember the latest error and replay
- * it on every new connection; the cache clears on a successful
- * `update` or `full-reload` so a stale overlay can't survive a
- * fixed build.
- */
 function figmaErrorOverlayReplay(): Plugin {
   return {
     name: 'figma-error-overlay-replay',
@@ -250,8 +249,6 @@ function figmaErrorOverlayReplay(): Plugin {
         if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
           const typed = payload as { type?: string; err?: { message?: string } }
           if (typed.type === 'error') {
-            // Missing `?html-proxy` entries (e.g. from pre-restart HTML after
-            // `server.restart()`) are transient lookup misses, not user code errors.
             const message = typed.err?.message
             if (
               typeof message === 'string' &&
@@ -277,24 +274,6 @@ function figmaErrorOverlayReplay(): Plugin {
   }
 }
 
-/**
- * Reload a page whose source changed while it was still connecting to HMR or
- * evaluating its module graph, whose optimized dependencies changed while
- * loading, or whose dev server restarted while connecting.
- * Vite only delivers an update to sockets that are already open, and its
- * client only applies an update to modules whose `import.meta.hot.accept()`
- * has already executed. A preview iframe that fetched its modules before an
- * edit or dep-optimizer reload, but either opened its socket or finished
- * evaluating its module graph (including static imports like react-dom) after
- * Vite broadcast that update, keeps rendering stale or failed modules. Each
- * served HTML page records when it was served; once DOMContentLoaded fires
- * (after deferred module scripts have evaluated), the page reports that time,
- * and the server reloads it if a watched file changed, Vite broadcast an
- * update/full-reload (e.g. "optimized dependencies changed. reloading"), or
- * the dev server restarted since then. If the HMR WebSocket failed to connect
- * (e.g. during a dev-server restart), the client polls until the server is
- * reachable and reloads.
- */
 function figmaMissedUpdateReload(): Plugin {
   const event = 'figma:missed-update-check'
   const ackEvent = 'figma:missed-update-ack'
@@ -349,18 +328,6 @@ function figmaMissedUpdateReload(): Plugin {
     },
     load(id) {
       if (id !== resolvedModuleId) return undefined
-      // Wait for DOMContentLoaded so deferred module scripts (App.tsx and its
-      // static imports) have evaluated and registered import.meta.hot.accept()
-      // before checking for missed edits. Parser-inserted type="module" scripts
-      // run while document.readyState is already 'interactive' (before
-      // DOMContentLoaded), so only treat 'complete' as already loaded, and
-      // listen to 'load' as a fallback if DOMContentLoaded already fired.
-      // Vite's client queues this message if the HMR socket is not open yet.
-      // If Vite's HMR WebSocket gave up connecting (e.g. during a dev-server
-      // restart), hot.send() throws or the server never acknowledges; poll
-      // until the server responds OK and reload, bounded by sessionStorage so
-      // a persistently blocked HMR WebSocket cannot cause an infinite reload
-      // loop.
       return `const servedAt = window[${JSON.stringify(servedAtGlobal)}]
 if (import.meta.hot && typeof servedAt === 'number') {
   const hot = import.meta.hot
@@ -489,9 +456,6 @@ if (import.meta.hot && typeof servedAt === 'number') {
 `
     },
     transformIndexHtml: {
-      // Load the check module by stable URL instead of an inline module script
-      // so Vite does not emit an ephemeral `?html-proxy` URL that returns 500
-      // when a pre-restart HTML page requests it after `server.restart()`.
       order: 'pre',
       handler() {
         return [
@@ -511,18 +475,6 @@ if (import.meta.hot && typeof servedAt === 'number') {
   }
 }
 
-/**
- * Reload when a module that previously defined a React Refresh boundary stops
- * defining one. This happens when an agent moves a component into a new file
- * and replaces the old module with a re-export:
- *
- *   export { default } from './app/App'
- *
- * Vite otherwise accepts the update using the previous module's HMR boundary,
- * but the re-export-only transform no longer registers a replacement for the
- * mounted component family. React reports a successful refresh while leaving
- * the old tree mounted until the page is reloaded.
- */
 function figmaReactRefreshBoundaryFallback(): Plugin {
   type ModuleNode = import('vite').ModuleNode
   const hadRefreshBoundary = new Map<string, boolean>()
@@ -578,17 +530,6 @@ function figmaReactRefreshBoundaryFallback(): Plugin {
   }
 }
 
-/**
- * Serves a blank render-target page at /.figma/make/kit.html that
- * the Figma preview script drives directly. The page exposes a
- * registry of every file matching `storiesGlob` on
- * window.__FIGMA__.stories so the design surface can dynamically
- * import + mount each entry into its own grid view.
- *
- * Dev-only: `apply: 'serve'` gates the plugin to `vite dev`. Prod
- * builds (`vite build`) skip it entirely so the route doesn't leak
- * into shipped bundles.
- */
 function figmaMakeKitPlugin(options: { storiesGlob: string | string[] }): Plugin {
   const storiesGlob = Array.isArray(options.storiesGlob) ? options.storiesGlob : [options.storiesGlob]
   const ROUTE = '/.figma/make/kit.html'
@@ -638,12 +579,6 @@ function figmaMakeKitPlugin(options: { storiesGlob: string | string[] }): Plugin
   }
 }
 
-/**
- * Reports the sources of dependencies linked from outside node_modules (pnpm
- * or npm workspaces, `file:`, `link:`) under `node_modules/<name>/`, the way
- * installed packages appear in sourcemaps. Vite otherwise reports their real
- * path, such as `libraries/<name>/`.
- */
 function figmaLinkedPackageSourcemaps(): Plugin {
   const packageJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'))
   const linkedPackages = Object.keys({ ...packageJson.dependencies, ...packageJson.devDependencies }).flatMap((name) => {
@@ -672,7 +607,6 @@ function figmaLinkedPackageSourcemaps(): Plugin {
         return { map: JSON.parse(fs.readFileSync(mapFile, 'utf8')), mapDir: path.dirname(mapFile) }
       }
     } catch {}
-    // Without a usable input map, map every line to itself.
     const mappings = code.split('\n').map((_, i) => (i ? 'AACA' : 'AAAA'))
     const map = { version: 3, sources: [file], sourcesContent: [code], names: [], mappings: mappings.join(';') }
     return { map, mapDir: path.dirname(file) }
@@ -682,7 +616,6 @@ function figmaLinkedPackageSourcemaps(): Plugin {
     name: 'figma-linked-package-sourcemaps',
     enforce: 'pre',
     load(id) {
-      // Leave queried imports such as ?raw and ?url to Vite's own loaders.
       if (id.includes('?') || !/\.[cm]?[jt]sx?$/.test(id) || !installedPath(id)) return null
 
       const code = fs.readFileSync(id, 'utf8')
@@ -698,11 +631,6 @@ function figmaLinkedPackageSourcemaps(): Plugin {
   }
 }
 
-/**
- * Reconciles files newly written into `public/` subdirectories when chokidar/inotify
- * misses an `add` event during rapid `mkdir && cp` sequences. Without this, Vite's
- * in-memory `publicFiles` index omits the file and falls through to SPA `index.html`.
- */
 function figmaPublicDirSync(): Plugin {
   return {
     name: 'figma-public-dir-sync',
@@ -759,9 +687,6 @@ function figmaPublicDirSync(): Plugin {
           if (fs.statSync(candidate).isFile()) {
             let sync = inFlightSyncs.get(candidate)
             if (!sync) {
-              // Invoke watcher `add` listeners directly and await their promises so
-              // Vite's async onFileAddUnlink finishes updating publicFiles before
-              // servePublicMiddleware runs, and only cache in seenFiles afterward.
               const listeners = server.watcher
                 .listeners('add')
                 .filter((fn) => fn !== onAdd)
@@ -787,14 +712,6 @@ function figmaPublicDirSync(): Plugin {
   }
 }
 
-/**
- * Reload the dev preview once a same-origin `<script type="module">` fails to
- * load (for example after a transient proxy 500/503 on `/@react-refresh` or
- * `/index.html?html-proxy`), which otherwise leaves `<div id="root"></div>`
- * permanently blank. Defers briefly so genuine Vite compile errors can mount
- * `<vite-error-overlay>` instead of reloading, and caps retries via
- * `sessionStorage`.
- */
 function figmaModuleLoadRetry(): Plugin {
   const storageKey = '__figma_module_load_retry__'
   const maxRetries = 2
@@ -865,17 +782,6 @@ function figmaModuleLoadRetry(): Plugin {
   }
 }
 
-/**
- * Restarts Vite when project dependencies finish installing or updating.
- * Vite 8's native resolver caches negative package lookups when source files
- * import a package before `pnpm add` / `pnpm install` completes, and atomically
- * replacing `pnpm-lock.yaml` does not invalidate that cache — leaving
- * `/src/App.tsx` stuck returning HTTP 500 forever until the dev server restarts.
- *
- * Only lockfile updates trigger a restart so editing `package.json` before
- * package installation finishes linking `node_modules` cannot restart Vite
- * prematurely and repopulate the negative import cache.
- */
 function figmaDependencyInstallReload(): Plugin {
   return {
     name: 'figma-dependency-install-reload',
@@ -942,7 +848,7 @@ function figmaDependencyInstallReload(): Plugin {
         }
       }
       trackErrors(server.ws)
-      const clientHot = (server as { environments?: { client?: { hot?: { send: (...args: any[]) => void } } } })
+      const clientHot = (server as { environments?: { client?: { hot?: { send: (...args: {}[]) => void } } } })
         .environments?.client?.hot
       if (clientHot && clientHot !== server.ws) {
         trackErrors(clientHot)

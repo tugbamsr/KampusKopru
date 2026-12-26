@@ -1,15 +1,132 @@
-﻿import React from 'react'
-﻿import { MentoringReviewModal } from './components/MentoringReviewModal'
-import { fetchAlumniDirectory } from './supabase-data'
-import { useEffect, useRef, useState } from 'react'
+﻿import React, { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
+import { DigitalAlumniCardPanel } from './components/DigitalAlumniCardPanel'
+import {
+  buildDigitalCard,
+  loadCardCheckLogs,
+  loadDigitalCards,
+  saveCardCheckLogs,
+  saveDigitalCards,
+  type CardCheckLog,
+  type DigitalAlumniCard,
+} from './lib/digitalAlumniCard'
+import { MentoringImpactPanel } from './components/MentoringImpactPanel'
+import {
+  loadMentoringImpact,
+  saveMentoringImpact,
+  type GoalConfidenceLevel,
+  type ImpactGoalCategory,
+  type MentoringImpactRecord,
+} from './lib/mentoringImpact'
+import { VirtualCareerFairPanel } from './components/VirtualCareerFairPanel'
+import {
+  loadFairBooths,
+  loadFairRequests,
+  saveFairBooths,
+  saveFairRequests,
+  type FairBooth,
+  type FairMeetingRequest,
+  type FairRequestStatus,
+  type FairSector,
+} from './lib/virtualCareerFair'
+import { BadgesAchievementsPanel } from './components/BadgesAchievementsPanel'
+import { EventQrCheckInPanel } from './components/EventQrCheckInPanel'
+import { MentoringReviewModal } from './components/MentoringReviewModal'
+import { ReferralEndorsementsPanel } from './components/ReferralEndorsementsPanel'
+import { MentoringProgressPanel } from './components/MentoringProgressPanel'
 import { getSupabaseConfigStatus } from './supabase-config'
 import { SettingsPanel } from './components/SettingsPanel'
+import { AccessibilityPanel } from './components/AccessibilityPanel'
+import {
+  applyAccessibilityToDocument,
+  loadAccessibilitySettings,
+  saveAccessibilitySettings,
+  type AccessibilitySettings,
+} from './lib/accessibility'
 import { InboxPanel } from './components/InboxPanel'
 import { FollowingPanel } from './components/FollowingPanel'
 import { SavedPanel } from './components/SavedPanel'
-import { loadSaved, toggleSavedItem, type SavedItem, type SavedKind } from './lib/saved'
+import { loadSaved, saveList, toggleSavedItem, type SavedItem } from './lib/saved'
+import { ApplicationsPanel, type ApplicationRecord, type ApplicationStatus } from './components/ApplicationsPanel'
 import { AlumniProfileModal } from './components/AlumniProfileModal'
+import { CalendarPanel, type CalendarItem } from './components/CalendarPanel'
+import { ProfileCompletionCard, type ProfileCompletionCriterion } from './components/ProfileCompletionCard'
+import { AlumniAdvancedSearch } from './components/AlumniAdvancedSearch'
+import { PrivacySafetyPanel } from './components/PrivacySafetyPanel'
+import {
+  loadPrivacySettings,
+  savePrivacySettings,
+  loadSafetyReports,
+  saveSafetyReports,
+  type PrivacySettings,
+  type SafetyReport,
+} from './lib/privacy'
+import { getSmartMatches } from './lib/matching'
+import { SmartMatchSection } from './components/SmartMatchSection'
+import { CareerRoadmapPanel } from './components/CareerRoadmapPanel'
+import { CompetencyAnalysisPanel } from './components/CompetencyAnalysisPanel'
+import { InterviewSimulationPanel } from './components/InterviewSimulationPanel'
+import { CvBuilderModal } from './components/CvBuilderModal'
+import { CommunityFeedPanel } from './components/CommunityFeedPanel'
+import { AdminAnalyticsPanel } from './components/AdminAnalyticsPanel'
+import {
+  getAlumniVerificationStatus,
+  loadVerificationRequests,
+  saveVerificationRequests,
+  type VerificationRequest,
+  type VerificationStatus,
+} from './lib/alumniVerification'
+import { loadFeedback, saveFeedback, type FeedbackItem } from './lib/feedback'
+import { FeedbackPanel } from './components/FeedbackPanel'
+import { ProjectBoardPanel } from './components/ProjectBoardPanel'
+import {
+  loadProjects,
+  saveProjects,
+  type ProjectCategory,
+  type ProjectPosting,
+  type ProjectRoleType,
+} from './lib/projects'
+import {
+  loadCooperationApplications,
+  loadCooperationPostings,
+  saveCooperationApplications,
+  saveCooperationPostings,
+  type CooperationApplication,
+  type CooperationPosting,
+} from './lib/industryCooperation'
+import { IndustryCooperationPanel } from './components/IndustryCooperationPanel'
+import {
+  loadSuccessStories,
+  saveSuccessStories,
+  type SuccessStory,
+} from './lib/successStories'
+import { SuccessStoriesPanel } from './components/SuccessStoriesPanel'
+import {
+  loadAlumniGroups,
+  loadAlumniMeetups,
+  saveAlumniGroups,
+  saveAlumniMeetups,
+  type AlumniGroup,
+  type AlumniMeetup,
+} from './lib/alumniGroups'
+import { AlumniGroupsPanel } from './components/AlumniGroupsPanel'
+import { SkillEndorsementsPanel } from './components/SkillEndorsementsPanel'
+
+type EndorsableSkill = string
+type SkillEndorsement = {
+  id: string
+  targetUserId: string
+  targetUserName: string
+  skill: EndorsableSkill
+  endorserId: string
+  endorserName: string
+  endorserRole: string
+  endorserCompany?: string
+  workContext: string
+  note?: string
+  createdAt: string
+}
+type EarnedBadgeItem = { id: string; label: string }
 
 const paths = {
   home: 'M3 10l9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 21v-7h6v7',
@@ -37,25 +154,55 @@ const paths = {
   lock: 'M7 11V7a5 5 0 0 1 10 0v4M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm7 5v2',
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   logout: 'M10 17l5-5-5-5m5 5H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7',
+  bookmark: 'M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4V4z',
+  star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
 } as const
+
 type IconName = keyof typeof paths
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]} /></svg>
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+      <path d={paths[name]} />
+    </svg>
+  )
 }
 
 const roles = ['Öğrenci', 'Mezun', 'Üniversite Yöneticisi'] as const
 type Role = typeof roles[number]
 type MemberRole = Exclude<Role, 'Üniversite Yöneticisi'>
-type Page = 'home' | 'alumni' | 'coffee' | 'jobs' | 'events' | 'profile' | 'admin'
-const routes: Record<Page, string> = { home: 'ana-sayfa', alumni: 'mezun-agi', coffee: 'kahve-molasi', jobs: 'kariyer-firsatlari', events: 'etkinlikler', profile: 'profilim', admin: 'yonetim' }
+type Page = 'home' | 'alumni' | 'projects' | 'coffee' | 'jobs' | 'events' | 'community' | 'applications' | 'calendar' | 'profile' | 'settings' | 'privacy' | 'inbox' | 'following' | 'saved' | 'admin'
+const routes: Record<Page, string> = {
+  home: 'ana-sayfa',
+  alumni: 'mezun-agi',
+  projects: 'projeler',
+  coffee: 'kahve-molasi',
+  jobs: 'kariyer-firsatlari',
+  events: 'etkinlikler',
+  community: 'topluluk',
+  applications: 'basvurularim',
+  calendar: 'takvimim',
+  profile: 'profilim',
+  settings: 'ayarlar',
+  privacy: 'gizlilik-ve-guvenlik',
+  inbox: 'mesaj-kutum',
+  following: 'takip-edilenler',
+  saved: 'kaydedilenler',
+  admin: 'yonetim',
+}
 const pageFromHash = (role: Role): Page => {
   const target = (Object.keys(routes) as Page[]).find((key) => `#${routes[key]}` === window.location.hash)
-  return target === 'admin' && role !== 'Üniversite Yöneticisi' ? 'home' : target ?? (role === 'Üniversite Yöneticisi' ? 'admin' : 'home')
+  if (target === 'admin' && role !== 'Üniversite Yöneticisi') return 'home'
+  if (target === 'applications' && role === 'Mezun') return 'home'
+  return target ?? (role === 'Üniversite Yöneticisi' ? 'admin' : 'home')
 }
-const nav: { id: Page; label: string; icon: IconName }[] = [
-  { id: 'home', label: 'Ana Sayfa', icon: 'layers' }, { id: 'alumni', label: 'Mezun Ağı', icon: 'users' },
-  { id: 'coffee', label: 'Kahve Molası', icon: 'coffee' }, { id: 'jobs', label: 'Kariyer Fırsatları', icon: 'brief' },
+const nav: { id: Page; label: string; icon: IconName; alumniOnly?: boolean; studentOrAdminOnly?: boolean }[] = [
+  { id: 'home', label: 'Ana Sayfa', icon: 'layers' },
+  { id: 'alumni', label: 'Mezun Ağı', icon: 'users' },
+  { id: 'projects', label: 'Projeler', icon: 'layers', studentOrAdminOnly: true },
+  { id: 'coffee', label: 'Kahve Molası', icon: 'coffee' },
+  { id: 'jobs', label: 'Kariyer Fırsatları', icon: 'brief', studentOrAdminOnly: true },
   { id: 'events', label: 'Etkinlikler', icon: 'calendar' },
+  { id: 'community', label: 'Topluluk', icon: 'sparkle' },
 ]
 const cities = ['İstanbul', 'Kocaeli', 'Gebze', 'Bursa', 'Sakarya', 'Bilecik']
 const people = [
@@ -73,8 +220,10 @@ const jobs = [
   { id: 'j4', title: 'Sürdürülebilir Kampüs Vaka Yarışması', company: 'KampüsKöprü', city: 'Gebze', type: 'Vaka Çalışması', text: 'Kampüste enerji kullanımına yönelik uygulanabilir bir çözüm tasarla ve önerini sektör profesyonellerine sun.' },
 ]
 const jobTabs = [
-  { id: '', label: 'Tüm İlanlar' }, { id: 'Staj', label: 'Stajlar' },
-  { id: 'İş', label: 'İş İlanları' }, { id: 'Vaka Çalışması', label: 'Vaka Çalışmaları' },
+  { id: '', label: 'Tüm İlanlar' },
+  { id: 'Staj', label: 'Stajlar' },
+  { id: 'İş', label: 'İş İlanları' },
+  { id: 'Vaka Çalışması', label: 'Vaka Çalışmaları' },
 ]
 const events = [
   { id: 'e1', title: 'YHT Mezun Buluşması', type: 'Ağ Buluşması', place: 'Gebze YHT Garı', offset: 5, hour: '15.00', text: 'Yüksek hızlı tren hattı üzerindeki üniversite mezunlarıyla tanış ve kariyer deneyimlerini paylaş.' },
@@ -87,6 +236,7 @@ const templates = [
   { title: 'Mülakat hazırlığı', text: 'İlk mülakatımda ne tür sorularla karşılaşabilirim? Bir deneyimimi sonuçlarıyla birlikte nasıl anlatabilirim?' },
   { title: 'Kariyer yol haritası', text: 'Bu alana başlamak için önümüzdeki üç ayda hangi becerilere ve projelere öncelik vermeliyim?' },
 ]
+
 type Profile = { name: string; email: string; department: string; bio: string; availability: string[]; phone?: string; classYear?: string; skills?: string; interests?: string; cv?: string; gradYear?: number; company?: string; profession?: string; city?: string }
 type DemoCredential = { email: string; salt: string; verifier: string }
 type Account = DemoCredential & { id: string; role: MemberRole; profile: Profile }
@@ -127,6 +277,25 @@ function writeSession(id: string) {
   try { if (id) sessionStorage.setItem(sessionKey, id); else sessionStorage.removeItem(sessionKey) } catch { /* session remains in memory */ }
 }
 const dateAfter = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return d }
+const toDateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const trMonths: Record<string, number> = {
+  ocak: 0, şubat: 1, mart: 2, nisan: 3, mayıs: 4, haziran: 5,
+  temmuz: 6, ağustos: 7, eylül: 8, ekim: 9, kasım: 10, aralık: 11,
+}
+const parseMeetingDate = (raw?: string): { dateKey: string; timeLabel?: string } => {
+  if (!raw) return { dateKey: toDateKey(new Date()) }
+  const [datePart, timePart] = raw.split('·').map((s) => s.trim())
+  const match = datePart.match(/^(\d{1,2})\s+([a-zA-ZçğıöşüÇĞİÖŞÜ]+)\s+(\d{4})$/)
+  if (match) {
+    const dayNum = Number(match[1])
+    const monthIndex = trMonths[match[2].toLocaleLowerCase('tr-TR')]
+    const yearNum = Number(match[3])
+    if (monthIndex !== undefined) {
+      return { dateKey: toDateKey(new Date(yearNum, monthIndex, dayNum)), timeLabel: timePart }
+    }
+  }
+  return { dateKey: toDateKey(new Date()), timeLabel: timePart }
+}
 const trDate = (d: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('tr-TR', options).format(d)
 const meetingDate = (date: Date, time: string) => `${trDate(date, { day: 'numeric', month: 'long', year: 'numeric' })} · ${time}`
 const slotMinutes = (time: string) => time === '11:00' ? 15 : 20
@@ -173,6 +342,18 @@ function Bridge() {
 }
 function Tag({ children, color = 'blue' }: { children: ReactNode; color?: 'blue' | 'green' | 'amber' | 'purple' }) {
   return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold ${color === 'green' ? 'bg-emerald-50 text-emerald-800' : color === 'amber' ? 'bg-amber-50 text-amber-900' : color === 'purple' ? 'bg-violet-50 text-violet-800' : 'bg-[#eaf2fc] text-[#204f83]'}`}>{children}</span>
+}
+function VerifiedBadge({ status }: { status: VerificationStatus }) {
+  if (status === 'verified') {
+    return <Tag color="green"><Icon name="check" size={13} />Doğrulanmış Mezun</Tag>
+  }
+  if (status === 'pending') {
+    return <Tag color="amber">Onay Bekliyor</Tag>
+  }
+  if (status === 'rejected') {
+    return <Tag color="amber">Reddedildi</Tag>
+  }
+  return null
 }
 function BlockTitle({ title, description, action, onAction }: { title: string; description?: string; action?: string; onAction?: () => void }) {
   return <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-0"><div><h2 className="text-xl font-extrabold tracking-[-.035em]">{title}</h2>{description && <p className="mt-1 text-sm font-medium text-muted">{description}</p>}</div>{action && <button className={link} onClick={onAction}>{action}<Icon name="arrow" size={16} /></button>}</div>
@@ -362,13 +543,45 @@ class ReviewErrorBoundary extends React.Component<{ children: React.ReactNode; o
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
           <div className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 shadow-xl">
             <h3 className="text-base font-extrabold text-slate-900">Pencere Açılamadı</h3>
-            <p className="text-sm text-red-700">{this.state.error}</p>
+            <p role="alert" className="text-sm text-red-700">{this.state.error}</p>
             <button type="button" onClick={this.props.onClose} className="rounded-xl bg-blue-900 px-4 py-2 text-sm font-bold text-white">Kapat</button>
           </div>
         </div>
       )
     }
     return this.props.children
+  }
+}
+type AlumniRatingRow = {
+  profile_id: string
+  avg_rating?: number | string
+  review_count?: number | string
+}
+
+async function fetchAlumniDirectory(): Promise<AlumniRatingRow[]> {
+  try {
+    const raw = localStorage.getItem('kk_reviews')
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as Array<{ alumniId?: string; rating?: number }>
+    if (!Array.isArray(parsed)) return []
+
+    const grouped = new Map<string, { sum: number; count: number }>()
+    for (const item of parsed) {
+      if (!item?.alumniId || typeof item.rating !== 'number') continue
+      const current = grouped.get(item.alumniId) ?? { sum: 0, count: 0 }
+      grouped.set(item.alumniId, {
+        sum: current.sum + item.rating,
+        count: current.count + 1,
+      })
+    }
+
+    return Array.from(grouped.entries()).map(([profile_id, { sum, count }]) => ({
+      profile_id,
+      avg_rating: sum / count,
+      review_count: count,
+    }))
+  } catch {
+    return []
   }
 }
 export default function App() {
@@ -381,27 +594,119 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState('')
   const [profiles, setProfiles] = useLocal('profiles', defaultProfiles)
   const [entries, setEntries] = useLocal<Entry[]>('entries', demoEntries)
+  const [skillEndorsements, setSkillEndorsements] = useLocal<SkillEndorsement[]>('skill-endorsements', [])
+  const [endorseTargetId, setEndorseTargetId] = useState<string>(demoIds.Öğrenci)
+  const [projects, setProjects] = useState<ProjectPosting[]>(() => loadProjects())
+  const [coopPostings, setCoopPostings] = useState<CooperationPosting[]>(() => loadCooperationPostings())
+  const [coopApplications, setCoopApplications] = useState<CooperationApplication[]>(() => loadCooperationApplications())
+  const [successStories, setSuccessStories] = useState<SuccessStory[]>(() => loadSuccessStories())
+  const [alumniGroups, setAlumniGroups] = useState<AlumniGroup[]>(() => loadAlumniGroups())
+  const [alumniMeetups, setAlumniMeetups] = useState<AlumniMeetup[]>(() => loadAlumniMeetups())
   const [page, setPage] = useState<Page>(() => pageFromHash(role))
   const [panel, setPanel] = useState<Panel>(null)
+  const [cvBuilderOpen, setCvBuilderOpen] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [toast, setToast] = useState('')
+  const [a11y, setA11y] = useState<AccessibilitySettings>(() => loadAccessibilitySettings())
+  const mainRef = useRef<HTMLElement>(null)
   const [followedIds, setFollowedIds] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('kk_following') || '[]') } catch { return [] } })
   const [savedItems, setSavedItems] = useState<SavedItem[]>(() => loadSaved())
-  const handleToggleSave = (item: Omit<SavedItem, 'savedAt'>) => { setSavedItems((prev) => { const res = toggleSavedItem(prev, item); announce(res.saved ? `${item.title} kaydedildi.` : `${item.title} kaydedilenlerden ??kar?ld?.`); return res.items }) }
+  const [privacySettings, setPrivacySettings] = useState<PrivacySettings>(() => loadPrivacySettings())
+  const [safetyReports, setSafetyReports] = useState<SafetyReport[]>(() => loadSafetyReports())
+  const [verificationRequests, setVerificationRequests] = useState<VerificationRequest[]>(() => loadVerificationRequests())
+  const [digitalCards, setDigitalCards] = useState<Record<string, DigitalAlumniCard>>(() => loadDigitalCards())
+  const [cardCheckLogs, setCardCheckLogs] = useState<CardCheckLog[]>(() => loadCardCheckLogs())
+  const [impactRecords, setImpactRecords] = useState<MentoringImpactRecord[]>(() => loadMentoringImpact())
+  const [fairBooths, setFairBooths] = useState<FairBooth[]>(() => loadFairBooths())
+  const [fairRequests, setFairRequests] = useState<FairMeetingRequest[]>(() => loadFairRequests())
+  const [feedbackItems, setFeedbackItems] = useState<FeedbackItem[]>(() => loadFeedback())
+  const [evidenceNote, setEvidenceNote] = useState('')
+  const [reviewerNotes, setReviewerNotes] = useState<Record<string, string>>({})
+  useEffect(() => { saveProjects(projects) }, [projects])
+  useEffect(() => { saveCooperationPostings(coopPostings) }, [coopPostings])
+  useEffect(() => { saveCooperationApplications(coopApplications) }, [coopApplications])
+  useEffect(() => { saveSuccessStories(successStories) }, [successStories])
+  useEffect(() => { saveAlumniGroups(alumniGroups) }, [alumniGroups])
+  useEffect(() => { saveAlumniMeetups(alumniMeetups) }, [alumniMeetups])
+  useEffect(() => { savePrivacySettings(privacySettings) }, [privacySettings])
+  useEffect(() => { saveSafetyReports(safetyReports) }, [safetyReports])
+  useEffect(() => { saveVerificationRequests(verificationRequests) }, [verificationRequests])
+  useEffect(() => { saveDigitalCards(digitalCards) }, [digitalCards])
+  useEffect(() => { saveCardCheckLogs(cardCheckLogs) }, [cardCheckLogs])
+  useEffect(() => { saveMentoringImpact(impactRecords) }, [impactRecords])
+  useEffect(() => { saveFairBooths(fairBooths) }, [fairBooths])
+  useEffect(() => { saveFairRequests(fairRequests) }, [fairRequests])
+  useEffect(() => { saveFeedback(feedbackItems) }, [feedbackItems])
+  useEffect(() => {
+    saveAccessibilitySettings(a11y)
+    applyAccessibilityToDocument(a11y)
+  }, [a11y])
+  useEffect(() => {
+    if (!a11y.keyboardShortcuts) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (panel) setPanel(null)
+        else if (cvBuilderOpen) setCvBuilderOpen(false)
+        else if (mobile) setMobile(false)
+      }
+      if (e.altKey && e.key === '1') {
+        e.preventDefault()
+        mainRef.current?.focus({ preventScroll: false })
+        mainRef.current?.scrollIntoView({ behavior: 'auto' })
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [a11y.keyboardShortcuts, panel, cvBuilderOpen, mobile])
+  const toggleBlockUser = (id: string, name: string) => {
+    setPrivacySettings((prev) => {
+      const blocked = prev.blockedIds.includes(id)
+      announce(blocked ? `${name} için engel kaldırıldı.` : `${name} engellendi.`)
+      return {
+        ...prev,
+        blockedIds: blocked ? prev.blockedIds.filter((x) => x !== id) : [...prev.blockedIds, id],
+      }
+    })
+  }
+  type CustomMeeting = { id: string; dateKey: string; timeLabel: string; title: string; subtitle: string }
+  const [customMeetings, setCustomMeetings] = useState<CustomMeeting[]>(() => {
+    try { return JSON.parse(localStorage.getItem('kk_calendar_notes') || '[]') } catch { return [] }
+  })
+  useEffect(() => {
+    try { localStorage.setItem('kk_calendar_notes', JSON.stringify(customMeetings)) } catch {}
+  }, [customMeetings])
+  const handleToggleSave = (item: Omit<SavedItem, 'savedAt'>) => {
+    setSavedItems((prev) => {
+      const res = toggleSavedItem(prev, item)
+      announce(res.saved ? `${item.title} kaydedildi.` : `${item.title} kaydedilenlerden çıkarıldı.`)
+      return res.items
+    })
+  }
   useEffect(() => { try { localStorage.setItem('kk_following', JSON.stringify(followedIds)) } catch {} }, [followedIds])
-  const toggleFollow = (id: string, name: string) => { setFollowedIds((prev) => { const has = prev.includes(id); announce(has ? `${name} takipten ??kar?ld?.` : `${name} takip ediliyor.`); return has ? prev.filter((x) => x !== id) : [...prev, id] }) }
+  const toggleFollow = (id: string, name: string) => {
+    setFollowedIds((prev) => {
+      const has = prev.includes(id)
+      announce(has ? `${name} takipten çıkarıldı.` : `${name} takip ediliyor.`)
+      return has ? prev.filter((x) => x !== id) : [...prev, id]
+    })
+  }
   const [themeMode, setThemeMode] = useState<'light' | 'dark' | 'contrast'>(() => { try { const v = localStorage.getItem('kk_theme'); return v === 'dark' || v === 'contrast' ? v : 'light' } catch { return 'light' } })
   useEffect(() => { try { localStorage.setItem('kk_theme', themeMode); document.documentElement.dataset.theme = themeMode; document.documentElement.classList.toggle('dark', themeMode === 'dark') } catch {} }, [themeMode])
+  void setThemeMode
   const [staffAuthEmail, setStaffAuthEmail] = useState('')
   const [staffAuthPass, setStaffAuthPass] = useState('')
   const [toastError, setToastError] = useState(false)
   const [city, setCity] = useState('')
   const [industry, setIndustry] = useState('')
+  const [alumniQuery, setAlumniQuery] = useState('')
+  const [companyFilter, setCompanyFilter] = useState('')
+  const [departmentFilter, setDepartmentFilter] = useState('')
+  const [skillFilter, setSkillFilter] = useState('')
   const [jobQuery, setJobQuery] = useState('')
   const [jobType, setJobType] = useState('')
   const [jobCity, setJobCity] = useState('')
   const [globalQuery, setGlobalQuery] = useState('')
-  const [recordFilter, setRecordFilter] = useState('')
+  const [recordFilter, setRecordFilter] = useState<'' | RecordKind>('')
   const [day, setDay] = useState(0)
   const [time, setTime] = useState('')
   const [note, setNote] = useState('')
@@ -410,6 +715,17 @@ export default function App() {
   const resultsRef = useRef<HTMLHeadingElement>(null)
   const [markerJump, setMarkerJump] = useState(0)
   const profile = account?.profile ?? { ...defaultProfiles[role], ...profiles[role] }
+  const hasPhoto = Boolean(profile.name.trim() && (role === 'Mezun' ? true : profile.email?.trim() || profile.bio?.trim()))
+  const profileCompletion: ProfileCompletionCriterion[] = [
+    { id: 'photo', label: 'Profil fotoğrafı / kimlik', weight: 20, done: hasPhoto, fieldName: 'name' },
+    { id: 'department', label: 'Bölüm', weight: 20, done: Boolean(profile.department?.trim()), fieldName: 'department' },
+    { id: 'skills', label: 'Yetenekler', weight: 20, done: Boolean(profile.skills?.trim()), fieldName: 'skills' },
+    { id: 'experience', label: 'Deneyimler / CV', weight: 20, done: Boolean(profile.cv?.trim() || profile.bio?.trim()), fieldName: 'cv' },
+    { id: 'interests', label: 'İlgi alanları', weight: 20, done: Boolean(profile.interests?.trim()), fieldName: 'interests' },
+  ]
+  const profilePercent = Math.round(
+    profileCompletion.reduce((sum, c) => (c.done ? sum + c.weight : sum), 0),
+  )
   const [reviewTarget, setReviewTarget] = useState<{ appointmentId: string; alumniId: string; alumniName: string } | null>(null)
   const [alumniRatings, setAlumniRatings] = useState<Record<string, { avg: number; count: number }>>({})
   type LocalReview = { id: string; alumniId: string; rating: number; comment: string; author: string; createdAt: string }
@@ -419,24 +735,426 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem('kk_reviews', JSON.stringify(localReviews)) } catch {}
   }, [localReviews])
-  useEffect(() => { fetchAlumniDirectory().then((rows) => { const next: Record<string, { avg: number; count: number }> = {}; for (const r of rows) next[r.profile_id] = { avg: Number(r.avg_rating) || 0, count: Number(r.review_count) || 0 }; setAlumniRatings(next); console.debug('alumniRatings updated', Object.keys(next).length) }).catch(() => {}) }, [reviewTarget])
+  useEffect(() => {
+    fetchAlumniDirectory().then((rows) => {
+      const next: Record<string, { avg: number; count: number }> = {}
+      for (const r of rows) next[r.profile_id] = { avg: Number(r.avg_rating) || 0, count: Number(r.review_count) || 0 }
+      setAlumniRatings(next)
+    }).catch(() => {})
+  }, [reviewTarget])
+
   const alumni = [
     ...people.map((p) => p.id !== 'elif' ? { ...p, interests: '' } : { ...p, name: profiles.Mezun.name, department: profiles.Mezun.department, bio: profiles.Mezun.bio, company: profiles.Mezun.company ?? p.company, title: profiles.Mezun.profession ?? p.title, city: profiles.Mezun.city ?? p.city, year: profiles.Mezun.gradYear ?? p.year, skills: profiles.Mezun.skills ? [...new Set(profiles.Mezun.skills.split(',').map((s) => s.trim()).filter(Boolean))] : p.skills, interests: profiles.Mezun.interests ?? '', mentor: profiles.Mezun.availability.length > 0 }),
     ...accounts.filter((a) => a.role === 'Mezun').map(({ id, profile: p }) => ({ id, name: p.name, department: p.department, bio: p.bio, company: p.company || 'Şirket belirtilmedi', title: p.profession || 'Meslek belirtilmedi', city: p.city || 'Diğer', year: p.gradYear, skills: [...new Set((p.skills ?? '').split(',').map((s) => s.trim()).filter(Boolean))], interests: p.interests ?? '', industry: 'Belirtilmedi', photo: undefined, mentor: p.availability.length > 0 })),
   ]
   const mentors = alumni.filter((person) => person.mentor)
+  const smartMatches = getSmartMatches(
+    {
+      department: profile.department,
+      skills: profile.skills,
+      interests: profile.interests,
+      bio: profile.bio,
+      cv: profile.cv,
+    },
+    alumni.filter((p) => !privacySettings.blockedIds.includes(p.id)),
+    3,
+  )
   const ownerId = (e: Entry) => e.userId ?? (e.owner === 'Örnek Kayıt' ? '' : accounts.find((a) => a.role === e.owner && a.id.startsWith('legacy-') && (e.name === a.profile.name || (e.email && emailKey(e.email) === a.email)))?.id ?? demoIds[e.owner])
   const own = entries.filter((e) => ownerId(e) === sessionId)
+  const qrAttendanceCount = (() => {
+    try {
+      const raw = localStorage.getItem('kk_event_qr_attendance_v1')
+      if (!raw) return 0
+      const parsed = JSON.parse(raw) as Array<{ userId?: string }>
+      return Array.isArray(parsed) ? parsed.filter((r) => r.userId === sessionId).length : 0
+    } catch {
+      return 0
+    }
+  })()
   const mentorId = role === 'Mezun' ? account?.id ?? 'elif' : ''
   const incoming = entries.filter((e) => e.kind === 'mentoring' && e.target === mentorId)
   const person = alumni.find((p) => p.id === panel?.id)
+  const getProfileBadges = (targetId: string): EarnedBadgeItem[] => {
+    const list: EarnedBadgeItem[] = []
+    if (targetId === sessionId) {
+      const ownEvents = own.filter((e) => e.kind === 'registration').length
+      const ownCoffee = own.filter((e) => e.kind === 'mentoring').length
+      const ownApps = own.filter((e) => e.kind === 'application').length
+      if (ownEvents > 0 || qrAttendanceCount > 0) list.push({ id: 'ev', label: 'Etkinlik Katılımcısı' })
+      if (qrAttendanceCount > 0) list.push({ id: 'qr', label: 'QR Check-in' })
+      if (ownCoffee > 0) list.push({ id: 'cf', label: 'Kahve Molası' })
+      if (ownApps > 0) list.push({ id: 'ap', label: 'İlk Başvuru' })
+      if (profilePercent >= 80) list.push({ id: 'pr', label: 'Tam Profil' })
+    }
+    if (getAlumniVerificationStatus(verificationRequests, targetId) === 'verified') {
+      list.push({ id: 'ver', label: 'Doğrulanmış Mezun' })
+    }
+    return list
+  }
   const job = jobs.find((j) => j.id === panel?.id)
   const event = events.find((e) => e.id === panel?.id)
   const existing = (kind: RecordKind, id: string) => own.find((e) => e.kind === kind && e.target === id)
-  const announce = (message: string, error = false) => { setToast(message); setToastError(error) }
+  const announce = (message: string, error = false) => {
+    if (!error && !a11y.screenReaderHints) return
+    setToast(message)
+    setToastError(error)
+  }
+  const handleAddImpactPreGoal = (input: {
+    mentorName: string
+    category: ImpactGoalCategory
+    preGoal: string
+    preConfidence: GoalConfidenceLevel
+  }) => {
+    const today = new Date().toISOString().slice(0, 10)
+    const nextRecord: MentoringImpactRecord = {
+      id: `imp-${Date.now()}`,
+      studentId: sessionId,
+      studentName: profile.name,
+      mentorName: input.mentorName,
+      category: input.category,
+      preGoal: input.preGoal,
+      preConfidence: input.preConfidence,
+      actionCompleted: false,
+      createdAt: today,
+      updatedAt: today,
+    }
+    setImpactRecords((prev) => [nextRecord, ...prev])
+    announce('Görüşme öncesi hedefin etki analizine eklendi.')
+  }
+  const handleUpdateImpactPostGoal = (
+    id: string,
+    input: {
+      postGoal: string
+      postConfidence: GoalConfidenceLevel
+      actionCompleted: boolean
+      takeawayNote: string
+    },
+  ) => {
+    const today = new Date().toISOString().slice(0, 10)
+    setImpactRecords((prev) =>
+      prev.map((rec) =>
+        rec.id === id
+          ? {
+              ...rec,
+              postGoal: input.postGoal,
+              postConfidence: input.postConfidence,
+              clarityGain: input.postConfidence - rec.preConfidence,
+              actionCompleted: input.actionCompleted,
+              takeawayNote: input.takeawayNote || undefined,
+              updatedAt: today,
+            }
+          : rec,
+      ),
+    )
+    announce('Görüşme sonrası hedef ve katkı puanı güncellendi.')
+  }
+  const handleCreateFairBooth = (input: {
+    companyName: string
+    sector: FairSector
+    city: string
+    tagline: string
+    about: string
+    openRoles: string[]
+    representativeName: string
+    representativeTitle: string
+    availableSlots: string[]
+    meetingLink: string
+  }) => {
+    const booth: FairBooth = {
+      id: `booth-${Date.now()}`,
+      ...input,
+      ownerId: sessionId,
+      isActive: true,
+      createdAt: new Date().toISOString().slice(0, 10),
+    }
+    setFairBooths((prev) => [booth, ...prev])
+    announce(`${input.companyName} dijital standı fuarda açıldı.`)
+  }
+  const handleToggleFairBoothStatus = (boothId: string) => {
+    setFairBooths((prev) =>
+      prev.map((b) => (b.id === boothId ? { ...b, isActive: !b.isActive } : b)),
+    )
+    announce('Dijital stant durumu güncellendi.')
+  }
+  const handleRequestFairMeeting = (input: {
+    boothId: string
+    preferredSlot: string
+    topic: string
+  }) => {
+    const booth = fairBooths.find((b) => b.id === input.boothId)
+    if (!booth) return
+    const reqItem: FairMeetingRequest = {
+      id: `freq-${Date.now()}`,
+      boothId: booth.id,
+      companyName: booth.companyName,
+      representativeName: booth.representativeName,
+      studentId: sessionId,
+      studentName: profile.name,
+      studentDepartment: profile.department,
+      preferredSlot: input.preferredSlot,
+      topic: input.topic,
+      status: 'Beklemede',
+      createdAt: new Date().toISOString().slice(0, 10),
+    }
+    setFairRequests((prev) => [reqItem, ...prev])
+    announce(`${booth.companyName} temsilcisine görüşme talebin gönderildi.`)
+  }
+  const handleDecideFairRequest = (
+    requestId: string,
+    decision: Exclude<FairRequestStatus, 'Beklemede'>,
+  ) => {
+    setFairRequests((prev) =>
+      prev.map((r) => (r.id === requestId ? { ...r, status: decision } : r)),
+    )
+    announce(`Fuar görüşme talebi ${decision.toLowerCase()}.`)
+  }
+  const mutateSkillEndorse = (
+    targetUserId: string,
+    targetUserName: string,
+    input: { skill: EndorsableSkill; workContext: string; note?: string },
+    mode: 'toggle' | 'upsert' = 'toggle',
+  ) => {
+    if (role !== 'Mezun' && role !== 'Üniversite Yöneticisi') {
+      announce('Yetkinlik onayı yalnızca mezun veya yönetici rolüyle verilebilir.', true)
+      return
+    }
+    if (sessionId === targetUserId) {
+      announce('Kendi yetkinliğini onaylayamazsın.', true)
+      return
+    }
+    setSkillEndorsements((prev) => {
+      const idx = prev.findIndex(
+        (item) =>
+          item.targetUserId === targetUserId &&
+          item.endorserId === sessionId &&
+          item.skill === input.skill,
+      )
+      if (idx !== -1 && mode === 'toggle') {
+        announce(`${targetUserName} için ${input.skill} onayı kaldırıldı.`)
+        return prev.filter((_, i) => i !== idx)
+      }
+      const next: SkillEndorsement = {
+        id: idx !== -1 ? prev[idx].id : `end-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        targetUserId,
+        targetUserName,
+        skill: input.skill,
+        endorserId: sessionId,
+        endorserName: profile.name,
+        endorserRole: role,
+        endorserCompany: profile.company,
+        workContext: input.workContext,
+        note: input.note,
+        createdAt: new Date().toLocaleDateString('tr-TR'),
+      }
+      announce(
+        idx !== -1
+          ? `${targetUserName} için ${input.skill} onay notu güncellendi.`
+          : `${targetUserName} için ${input.skill} yetkinliği onaylandı.`,
+      )
+      if (idx !== -1) return prev.map((item, i) => (i === idx ? next : item))
+      return [next, ...prev]
+    })
+  }
+  const handleToggleSkillEndorse = (
+    targetUserId: string,
+    targetUserName: string,
+    input: { skill: EndorsableSkill; workContext: string; note?: string },
+  ) => mutateSkillEndorse(targetUserId, targetUserName, input, 'toggle')
+  const handleUpsertSkillEndorse = (
+    targetUserId: string,
+    targetUserName: string,
+    input: { skill: EndorsableSkill; workContext: string; note?: string },
+  ) => mutateSkillEndorse(targetUserId, targetUserName, input, 'upsert')
+  const handleCreateProject = (input: {
+    title: string
+    category: ProjectCategory
+    summary: string
+    techStack: string[]
+    duration: string
+    roles: { role: ProjectRoleType; needed: number }[]
+  }) => {
+    const newProject: ProjectPosting = {
+      id: `prj-${Date.now()}`,
+      ownerId: sessionId,
+      ownerName: profile.name,
+      ownerDepartment: profile.department,
+      title: input.title,
+      category: input.category,
+      summary: input.summary,
+      techStack: input.techStack,
+      duration: input.duration,
+      status: 'Açık',
+      createdAt: new Date().toISOString().slice(0, 10),
+      roles: input.roles.map((r, idx) => ({
+        id: `slot-${Date.now()}-${idx}`,
+        role: r.role,
+        needed: r.needed,
+        filled: 0,
+      })),
+      applications: [],
+    }
+    setProjects((prev) => [newProject, ...prev])
+    announce('Proje ilanı yayınlandı.')
+  }
+  const handleApplyProjectRole = (projectId: string, roleSlotId: string, noteText: string) => {
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== projectId) return p
+        const slot = p.roles.find((r) => r.id === roleSlotId)
+        if (!slot) return p
+        const already = p.applications.some(
+          (a) => a.applicantId === sessionId && a.roleSlotId === roleSlotId,
+        )
+        if (already) return p
+        return {
+          ...p,
+          applications: [
+            ...p.applications,
+            {
+              id: `app-${Date.now()}`,
+              applicantId: sessionId,
+              applicantName: profile.name,
+              applicantDepartment: profile.department,
+              roleSlotId,
+              role: slot.role,
+              note: noteText,
+              status: 'Beklemede',
+              createdAt: new Date().toLocaleDateString('tr-TR'),
+            },
+          ],
+        }
+      }),
+    )
+    announce('Ekibe katılım başvurun gönderildi.')
+  }
+  const handleReviewProjectApplication = (
+    projectId: string,
+    applicationId: string,
+    decision: 'Kabul Edildi' | 'Reddedildi',
+  ) => {
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== projectId || p.ownerId !== sessionId) return p
+        const targetApp = p.applications.find((a) => a.id === applicationId)
+        if (!targetApp || targetApp.status !== 'Beklemede') return p
+
+        const nextApps = p.applications.map((a) =>
+          a.id === applicationId ? { ...a, status: decision } : a,
+        )
+        const nextRoles =
+          decision === 'Kabul Edildi'
+            ? p.roles.map((r) =>
+                r.id === targetApp.roleSlotId
+                  ? { ...r, filled: Math.min(r.needed, r.filled + 1) }
+                  : r,
+              )
+            : p.roles
+        const allFilled = nextRoles.every((r) => r.filled >= r.needed)
+        return {
+          ...p,
+          roles: nextRoles,
+          applications: nextApps,
+          status: allFilled ? 'Ekip Tamamlandı' : p.status,
+        }
+      }),
+    )
+    announce(decision === 'Kabul Edildi' ? 'Başvuru kabul edildi.' : 'Başvuru reddedildi.')
+  }
+  const submitFeedback = (input: Omit<FeedbackItem, 'id' | 'authorId' | 'authorName' | 'authorRole' | 'createdAt'>) => {
+    const item: FeedbackItem = {
+      id: `fb-${Date.now()}`,
+      ...input,
+      authorId: sessionId,
+      authorName: profile.name,
+      authorRole: role,
+      createdAt: new Date().toLocaleDateString('tr-TR'),
+    }
+    setFeedbackItems((prev) => [item, ...prev])
+    announce('Geri bildirimin kaydedildi. Teşekkürler!')
+  }
+  const currentAlumniId = role === 'Mezun' ? account?.id ?? 'elif' : ''
+  const myVerificationStatus = currentAlumniId ? getAlumniVerificationStatus(verificationRequests, currentAlumniId) : 'unverified'
+  const myLatestVerification = currentAlumniId ? verificationRequests.find((r) => r.alumniId === currentAlumniId) : undefined
+
+  const submitVerificationRequest = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (role !== 'Mezun' || !currentAlumniId) return
+    if (myVerificationStatus === 'pending') {
+      announce('Zaten onay bekleyen bir doğrulama talebin var.', true)
+      return
+    }
+    const trimmed = evidenceNote.trim()
+    if (trimmed.length < 10) {
+      announce('Lütfen en az 10 karakterlik mezuniyet/bağlantı kanıt notu gir.', true)
+      return
+    }
+    const reqItem: VerificationRequest = {
+      id: `ver-${Date.now()}`,
+      alumniId: currentAlumniId,
+      alumniName: profile.name,
+      email: profile.email || 'mezun@kampuskopru.edu.tr',
+      department: profile.department,
+      gradYear: profile.gradYear,
+      company: profile.company,
+      evidenceNote: trimmed,
+      status: 'pending',
+      submittedAt: new Date().toLocaleDateString('tr-TR'),
+    }
+    setVerificationRequests((prev) => [reqItem, ...prev])
+    setEvidenceNote('')
+    announce('Mezun doğrulama talebin yönetici onayına gönderildi.')
+  }
+
+  const reviewVerification = (requestId: string, decision: 'verified' | 'rejected') => {
+    if (role !== 'Üniversite Yöneticisi') return
+    const noteText = (reviewerNotes[requestId] ?? '').trim()
+    const targetReq = verificationRequests.find((r) => r.id === requestId)
+    setVerificationRequests((prev) =>
+      prev.map((req) =>
+        req.id === requestId
+          ? {
+              ...req,
+              status: decision,
+              reviewedAt: new Date().toLocaleDateString('tr-TR'),
+              reviewerNote: noteText || (decision === 'verified' ? 'Üniversite kaydı doğrulandı.' : 'Eksik veya doğrulanamayan bilgi.'),
+            }
+          : req,
+      ),
+    )
+    if (decision === 'verified' && targetReq) {
+      setDigitalCards((prev) => {
+        const card = buildDigitalCard({
+          alumniId: targetReq.alumniId,
+          fullName: targetReq.alumniName,
+          email: targetReq.email,
+          department: targetReq.department,
+          gradYear: targetReq.gradYear,
+          company: targetReq.company,
+          verificationStatus: 'verified',
+        })
+        return { ...prev, [targetReq.alumniId]: card }
+      })
+    }
+    announce(decision === 'verified' ? 'Mezun doğrulaması onaylandı ve dijital kart oluşturuldu.' : 'Mezun doğrulama talebi reddedildi.')
+  }
+  const addSkillToProfile = (skill: string) => {
+    const current = (profile.skills ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    if (current.some((s) => norm(s) === norm(skill))) return
+    const nextSkills = [...current, skill].join(', ')
+    const nextProfile = { ...profile, skills: nextSkills }
+    if (account) {
+      setAccounts((all) => all.map((a) => (a.id === account.id ? { ...a, profile: nextProfile } : a)))
+    } else {
+      setProfiles((all) => ({ ...all, [role]: nextProfile }))
+    }
+    announce(`"${skill}" becerisi profiline eklendi.`)
+  }
   useEffect(() => { if (toast) { const timer = setTimeout(() => setToast(''), 4200); return () => clearTimeout(timer) } }, [toast])
   useEffect(() => {
-    const onHashChange = () => { setPage(pageFromHash(role)); setMobile(false); setPanel(null); setRecordFilter(''); window.scrollTo({ top: 0, behavior: 'instant' }) }
+    const onHashChange = () => { setPage(pageFromHash(role)); setMobile(false); setPanel(null); setCvBuilderOpen(false); setRecordFilter(''); window.scrollTo({ top: 0, behavior: 'instant' }) }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [role])
@@ -445,10 +1163,21 @@ export default function App() {
     resultsRef.current?.focus({ preventScroll: true })
     resultsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [markerJump])
+  const isPageAllowedForRole = (target: Page, currentRole: Role): boolean => {
+    if (target === 'admin') return currentRole === 'Üniversite Yöneticisi'
+    if (target === 'applications') return currentRole !== 'Mezun'
+    if (currentRole === 'Mezun' && (target === 'projects' || target === 'jobs')) return false
+    return true
+  }
   const go = (target: Page) => {
-    const hash = `#${routes[target]}`
+    const safeTarget: Page = isPageAllowedForRole(target, role)
+      ? target
+      : role === 'Üniversite Yöneticisi'
+        ? 'admin'
+        : 'home'
+    const hash = `#${routes[safeTarget]}`
     if (window.location.hash !== hash) window.history.pushState(null, '', hash)
-    setPage(target); setMobile(false); setPanel(null); setRecordFilter(''); window.scrollTo({ top: 0, behavior: 'instant' })
+    setPage(safeTarget); setMobile(false); setPanel(null); setCvBuilderOpen(false); setRecordFilter(''); window.scrollTo({ top: 0, behavior: 'instant' })
   }
   const signIn = (next: Role, id = demoIds[next]) => {
     writeSession(id)
@@ -462,12 +1191,20 @@ export default function App() {
     setSessionId('')
     setAuthMessage('Oturumun kapatıldı.')
     setPanel(null)
+    setCvBuilderOpen(false)
     setMobile(false)
     setToast('')
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
     window.scrollTo({ top: 0, behavior: 'instant' })
   }
-  const openAccount = () => { setChooseRole(role); setCreate(false); setPanel({ kind: 'account' }); setMobile(false) }
+  const openAccount = () => {
+    setChooseRole(role)
+    setCreate(false)
+    setStaffAuthEmail('')
+    setStaffAuthPass('')
+    setPanel({ kind: 'account' })
+    setMobile(false)
+  }
   const booking = (id: string) => { setDay(0); setTime(''); setNote(''); setPanel({ kind: 'booking', id }) }
   const saveEntry = (kind: RecordKind, id: string, status: string, extra?: Partial<Pick<Entry, 'note' | 'date' | 'name' | 'email' | 'minutes'>>) => {
     if (!authenticated) return false
@@ -485,6 +1222,12 @@ export default function App() {
   const removeEntry = (entry: Entry, message: string) => { if (ownerId(entry) !== sessionId) return; setEntries((all) => all.filter((item) => item.key !== entry.key)); announce(message) }
   const titleOf = (e: Entry) => e.kind === 'mentoring' ? alumni.find((p) => p.id === e.target)?.name : e.kind === 'application' ? jobs.find((j) => j.id === e.target)?.title : events.find((item) => item.id === e.target)?.title
   const kindText: Record<RecordKind, string> = { mentoring: 'Mentorluk', application: 'Başvuru', registration: 'Etkinlik' }
+  const normalizeAppStatus = (status: string): ApplicationStatus => {
+    if (status === 'Kabul Edildi' || status === 'Onaylandı') return 'Kabul Edildi'
+    if (status === 'Reddedildi') return 'Reddedildi'
+    if (status === 'İnceleniyor' || status === 'İncelendi') return 'İnceleniyor'
+    return 'Beklemede'
+  }
   const register = (item: typeof events[number]) => {
     if (existing('registration', item.id)) return
     if (saveEntry('registration', item.id, 'Kayıtlı', { date: trDate(dateAfter(item.offset), { day: 'numeric', month: 'long' }) })) announce('Etkinliğe kaydoldun.')
@@ -496,22 +1239,63 @@ export default function App() {
   }
 
   function personCard(p: typeof alumni[number], coffee = false) {
+    const vStatus = getAlumniVerificationStatus(verificationRequests, p.id)
+    const endorsedCount = skillEndorsements.filter((item) => item.targetUserId === p.id).length
     return <article key={p.id} className={`${card} flex min-w-0 flex-col items-start p-4`}>
-      <div className="mb-3 flex w-full items-start justify-between gap-1"><Avatar name={p.name} photo={p.photo} big />{p.mentor && <Tag color="green"><span className="size-1.5 rounded-full bg-emerald-600" />Mentor</Tag>}</div>
+      <div className="mb-3 flex w-full flex-wrap items-start justify-between gap-1"><Avatar name={p.name} photo={p.photo} big /><div className="flex flex-wrap items-center gap-1"><VerifiedBadge status={vStatus} />{p.mentor && <Tag color="green"><span className="size-1.5 rounded-full bg-emerald-600" />Mentor</Tag>}</div></div>
       <h3 className="font-extrabold tracking-tight">{p.name}</h3><p className="mt-0.5 text-sm font-semibold text-muted">{p.title}</p><p className="mt-0.5 text-sm font-extrabold text-brand">{p.company}</p>
-      <p className="mt-3 mb-3 flex items-center gap-1 text-sm text-muted"><Icon name="map" size={15}/>{p.city}</p>{alumniRatings[p.id]?.count ? <p className="mb-3 text-xs font-extrabold text-amber-700">★ {alumniRatings[p.id].avg.toFixed(1)} ({alumniRatings[p.id].count})</p> : null}
+      <p className="mt-3 mb-3 flex items-center gap-1 text-sm text-muted"><Icon name="map" size={15}/>{p.city}</p>{alumniRatings[p.id]?.count ? <p className="mb-1 text-xs font-extrabold text-amber-700">★ {alumniRatings[p.id].avg.toFixed(1)} ({alumniRatings[p.id].count})</p> : null}{endorsedCount > 0 ? <p className="mb-3 text-xs font-extrabold text-brand">✓ {endorsedCount} yetkinlik onayı</p> : null}
       <div className="mt-auto grid w-full gap-2"><button className={`${outline} w-full px-2`} onClick={() => setPanel({ kind: 'person', id: p.id })}>Profili Gör<Icon name="arrow" size={15}/></button>{coffee && <button className={`${solid} w-full px-2`} onClick={() => booking(p.id)}>Randevu Seç<Icon name="calendar" size={15}/></button>}</div>
     </article>
   }
+
   function eventRows() {
-    return <div className={`${card} divide-y divide-line px-3.5`}>{events.slice(0, 3).map((e, index) => { const d = dateAfter(e.offset); return <button key={e.id} onClick={() => setPanel({ kind: 'event', id: e.id })} className="flex w-full items-center gap-3 rounded-lg py-3 text-left hover:bg-canvas"><span className={`grid h-12 w-11 shrink-0 content-center rounded-xl text-center ${index === 1 ? 'bg-violet-50 text-violet-800' : index === 2 ? 'bg-amber-50 text-amber-900' : 'bg-[#eaf2fc] text-brand'}`}><strong className="text-lg leading-5">{d.getDate()}</strong><span className="text-xs font-extrabold uppercase">{trDate(d, { month: 'short' })}</span></span><span className="min-w-0 flex-1"><strong className="block text-sm font-extrabold">{e.title}</strong><span className="mt-0.5 block text-sm text-muted">{e.place}</span></span><Icon name="chevron" size={16}/></button> })}</div>
+    return (
+      <div className={`${card} divide-y divide-line px-3.5`}>
+        {events.slice(0, 3).map((e, index) => {
+          const d = dateAfter(e.offset)
+          const saved = savedItems.some((x) => x.kind === 'event' && x.id === e.id)
+          return (
+            <div key={e.id} className="flex items-center gap-2 py-3">
+              <button onClick={() => setPanel({ kind: 'event', id: e.id })} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left hover:bg-canvas">
+                <span className={`grid h-12 w-11 shrink-0 content-center rounded-xl text-center ${index === 1 ? 'bg-violet-50 text-violet-800' : index === 2 ? 'bg-amber-50 text-amber-900' : 'bg-[#eaf2fc] text-brand'}`}>
+                  <strong className="text-lg leading-5">{d.getDate()}</strong>
+                  <span className="text-xs font-extrabold uppercase">{trDate(d, { month: 'short' })}</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate text-sm font-extrabold">{e.title}</strong>
+                  <span className="mt-0.5 block truncate text-sm text-muted">{e.place}</span>
+                </span>
+                <Icon name="chevron" size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleToggleSave({ id: e.id, kind: 'event', title: e.title, subtitle: e.place, meta: e.hour })}
+                className={`${outline} shrink-0 px-3 ${saved ? 'border-amber-500 text-amber-900' : ''}`}
+              >
+                {saved ? 'Kaydedildi' : 'Kaydet'}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    )
   }
-  const metrics: { value: number; label: string; icon: IconName; color: string; target: Page }[] = [
-    { value: alumni.length, label: 'Mezun Profili', icon: 'users', color: 'bg-[#e7f1ff] text-[#245b98]', target: 'alumni' },
-    { value: mentors.length, label: 'Aktif Mentor', icon: 'coffee', color: 'bg-[#fff2e4] text-[#90541e]', target: 'coffee' },
-    { value: jobs.length, label: 'Kariyer Fırsatı', icon: 'brief', color: 'bg-[#edeaff] text-[#5a48a1]', target: 'jobs' },
-    { value: events.length, label: 'Yaklaşan Etkinlik', icon: 'calendar', color: 'bg-[#e4f5ee] text-[#257053]', target: 'events' },
-  ]
+
+  const metrics: { value: number; label: string; icon: IconName; color: string; target: Page }[] =
+    role === 'Mezun'
+      ? [
+          { value: alumni.length, label: 'Mezun Profili', icon: 'users', color: 'bg-[#e7f1ff] text-[#245b98]', target: 'alumni' },
+          { value: incoming.length, label: 'Gelen Mentorluk', icon: 'coffee', color: 'bg-[#fff2e4] text-[#90541e]', target: 'coffee' },
+          { value: events.length, label: 'Yaklaşan Etkinlik', icon: 'calendar', color: 'bg-[#e4f5ee] text-[#257053]', target: 'events' },
+          { value: alumniGroups.length, label: 'Mezun Grubu', icon: 'sparkle', color: 'bg-[#edeaff] text-[#5a48a1]', target: 'community' },
+        ]
+      : [
+          { value: alumni.length, label: 'Mezun Profili', icon: 'users', color: 'bg-[#e7f1ff] text-[#245b98]', target: 'alumni' },
+          { value: mentors.length, label: 'Aktif Mentor', icon: 'coffee', color: 'bg-[#fff2e4] text-[#90541e]', target: 'coffee' },
+          { value: jobs.length, label: 'Kariyer Fırsatı', icon: 'brief', color: 'bg-[#edeaff] text-[#5a48a1]', target: 'jobs' },
+          { value: events.length, label: 'Yaklaşan Etkinlik', icon: 'calendar', color: 'bg-[#e4f5ee] text-[#257053]', target: 'events' },
+        ]
   const bookingDays = [1, 2, 3, 5, 7].map(dateAfter)
   const bookingTimes = person?.id === 'elif' ? profiles.Mezun.availability : accounts.find((a) => a.id === person?.id)?.profile.availability ?? ['11:00', '14:00', '16:00']
   const currentBooking = person && existing('mentoring', person.id)
@@ -532,30 +1316,131 @@ export default function App() {
     if (account) {
       setEntries((all) => all.map((entry) => ownerId(entry) === sessionId ? { ...entry, userId: sessionId } : entry))
       setAccounts((all) => all.map((a) => a.id === account.id ? { ...a, email, profile: next } : a))
+      if (role === 'Mezun') {
+        setProfiles((all) => ({ ...all, Mezun: next }))
+      }
     } else setProfiles((all) => ({ ...all, [role]: next }))
     announce('Profilin güncellendi.')
   }
 
+  const calendarItems: CalendarItem[] = [
+    ...own
+      .filter((e) => e.kind === 'mentoring')
+      .map((e): CalendarItem => {
+        const parsed = parseMeetingDate(e.date)
+        return {
+          id: e.key,
+          dateKey: parsed.dateKey,
+          timeLabel: parsed.timeLabel,
+          title: `Kahve Molası · ${titleOf(e) ?? 'Mezun'}`,
+          subtitle: e.note,
+          status: e.status,
+          kind: 'coffee',
+          sourceId: e.target,
+        }
+      }),
+    ...own
+      .filter((e) => e.kind === 'registration')
+      .map((e): CalendarItem => {
+        const ev = events.find((item) => item.id === e.target)
+        return {
+          id: e.key,
+          dateKey: ev ? toDateKey(dateAfter(ev.offset)) : toDateKey(new Date()),
+          timeLabel: ev?.hour,
+          title: ev?.title ?? titleOf(e) ?? 'Etkinlik',
+          subtitle: ev?.place,
+          status: e.status,
+          kind: 'event',
+          sourceId: e.target,
+        }
+      }),
+    ...customMeetings.map((m): CalendarItem => ({
+      id: m.id,
+      dateKey: m.dateKey,
+      timeLabel: m.timeLabel,
+      title: m.title,
+      subtitle: m.subtitle,
+      kind: 'meeting',
+      editable: true,
+    })),
+  ]
+
   if (!authenticated) return <AuthScreen accounts={accounts} initialMessage={authMessage} onSave={(next, registering) => setAccounts((all) => registering ? (all.some((a) => a.email === next.email) ? all : [...all, next]) : all.map((a) => a.id === next.id ? next : a))} onEnter={signIn}/>
 
+  const navBtnClass = (active: boolean) =>
+    `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${active ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`
+
+  const expectedStaffEmail =
+    chooseRole === 'Üniversite Yöneticisi'
+      ? 'yonetici@kampuskopru.edu.tr'
+      : chooseRole === 'Mezun'
+        ? 'mezun@kampuskopru.edu.tr'
+        : ''
+
+  const endorsedSkillsForProfile = Array.from(
+    new Set(
+      skillEndorsements
+        .filter((e) => e.targetUserId === sessionId)
+        .map((e) => e.skill),
+    ),
+  )
+
+  const visibleNav = nav.filter((n) => {
+    if (role === 'Mezun' && n.studentOrAdminOnly) return false
+    if (role !== 'Mezun' && n.alumniOnly) return false
+    return true
+  })
+
   return <div className="min-h-screen">
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-navy focus:px-4 focus:py-2.5 focus:text-sm focus:font-extrabold focus:text-white"
+    >
+      Ana içeriğe atla
+    </a>
     {mobile && <button aria-label="Menüyü kapat" onClick={() => setMobile(false)} className="fixed inset-0 z-30 bg-navy/50 lg:hidden" />}
     <aside id="navigation" aria-label="Kenar menüsü" className={`fixed inset-y-0 left-0 z-40 w-[234px] flex-col overflow-y-auto border-r border-line bg-white px-4 pt-5 pb-4 ${mobile ? 'flex' : 'hidden'} lg:flex`}>
       <button onClick={() => go('home')} className="mb-8 rounded-xl px-1.5 py-1"><Logo/></button>
       <p className="mb-2 px-3 text-xs font-extrabold tracking-[.13em] text-muted">MENÜ</p>
-      <nav aria-label="Ana gezinme" className="grid gap-1">{nav.map((n) => <button key={n.id} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-extrabold ${page === n.id ? 'bg-[#e8f1fc] text-[#1c5796]' : 'text-muted hover:bg-canvas hover:text-navy'}`}><Icon name={n.icon} size={19}/>{n.label}</button>)}</nav>
+      <nav aria-label="Ana gezinme" className="grid gap-1">
+        {visibleNav.map((n) => (
+          <button key={n.id} aria-current={page === n.id ? 'page' : undefined} onClick={() => go(n.id)} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-extrabold ${page === n.id ? 'bg-[#e8f1fc] text-[#1c5796]' : 'text-muted hover:bg-canvas hover:text-navy'}`}>
+            <Icon name={n.icon} size={19}/>{n.label}
+          </button>
+        ))}
+      </nav>
+
       <p className="mt-7 mb-2 px-3 text-xs font-extrabold tracking-[.13em] text-muted">HESAP</p>
-      {role === 'Üniversite Yöneticisi' && (
-  <button
-    aria-current={page === 'admin' ? 'page' : undefined}
-    onClick={() => go('admin')}
-    className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-extrabold ${page === 'admin' ? 'bg-[#e8f1fc] text-brand' : 'text-muted hover:bg-canvas'}`}
-  >
-    <Icon name="shield" size={19} />Yönetim Paneli
-  </button>
-)}
-      <div className="mt-auto rounded-2xl border border-[#dce9f8] bg-[#eef5fe] p-3"><span className="flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-brand"><Icon name="sparkle" size={15}/> DEMO MODU</span><p className="mt-1.5 text-sm font-semibold leading-snug text-muted">Farklı rollerle ağı keşfet.</p><button onClick={openAccount} className={`${link} mt-1`}>Rolü Değiştir <Icon name="arrow" size={15}/></button></div>
+      <nav aria-label="Hesap gezinmesi" className="grid gap-1">
+        <button type="button" aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')} className={navBtnClass(page === 'profile')}>
+          <Icon name="user" size={19}/>
+          <span className="flex-1 text-left">Profilim</span>
+          {role === 'Öğrenci' && (
+            <span className="rounded-full bg-[#e8f1fc] px-2 py-0.5 text-[11px] font-extrabold text-brand">%{profilePercent}</span>
+          )}
+        </button>
+        <button type="button" aria-current={page === 'calendar' ? 'page' : undefined} onClick={() => go('calendar')} className={navBtnClass(page === 'calendar')}><Icon name="calendar" size={19}/>Takvimim</button>
+        {role !== 'Mezun' && (
+          <button type="button" aria-current={page === 'applications' ? 'page' : undefined} onClick={() => go('applications')} className={navBtnClass(page === 'applications')}><Icon name="brief" size={19}/>Başvurularım</button>
+        )}
+        <button type="button" aria-current={page === 'settings' ? 'page' : undefined} onClick={() => go('settings')} className={navBtnClass(page === 'settings')}><Icon name="shield" size={19}/>Ayarlar</button>
+        <button type="button" aria-current={page === 'privacy' ? 'page' : undefined} onClick={() => go('privacy')} className={navBtnClass(page === 'privacy')}><Icon name="lock" size={19}/>Gizlilik ve Güvenlik</button>
+        <button type="button" aria-current={page === 'inbox' ? 'page' : undefined} onClick={() => go('inbox')} className={navBtnClass(page === 'inbox')}><Icon name="mail" size={19}/>Mesaj Kutum</button>
+        <button type="button" aria-current={page === 'following' ? 'page' : undefined} onClick={() => go('following')} className={navBtnClass(page === 'following')}><Icon name="users" size={19}/>Takip Edilenler</button>
+        <button type="button" aria-current={page === 'saved' ? 'page' : undefined} onClick={() => go('saved')} className={navBtnClass(page === 'saved')}><Icon name="bookmark" size={19}/>Kaydedilenler</button>
+        {role === 'Üniversite Yöneticisi' && (
+          <button type="button" aria-current={page === 'admin' ? 'page' : undefined} onClick={() => go('admin')} className={navBtnClass(page === 'admin')}><Icon name="shield" size={19}/>Yönetim Paneli</button>
+        )}
+      </nav>
+
+      <button type="button" onClick={signOut} className="mt-1 flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-sm font-extrabold text-muted hover:bg-canvas"><Icon name="logout" size={19}/>Çıkış Yap</button>
+      <div className="mt-auto rounded-2xl border border-[#dce9f8] bg-[#eef5fe] p-3">
+        <span className="flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-brand"><Icon name="sparkle" size={15}/> DEMO MODU</span>
+        <p className="mt-1.5 text-sm font-semibold leading-snug text-muted">Farklı rollerle ağı keşfet.</p>
+        <button onClick={openAccount} className={`${link} mt-1`}>Rolü Değiştir <Icon name="arrow" size={15}/></button>
+      </div>
     </aside>
+
     <div className="lg:pl-[234px]">
       <header className="sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex min-h-[68px] max-w-[1536px] items-center justify-between gap-2 px-3 sm:px-7 lg:px-8">
@@ -564,7 +1449,8 @@ export default function App() {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-3"><button aria-label="Bildirimler" onClick={() => setPanel({ kind: 'notifications' })} className="relative grid size-11 place-items-center rounded-xl text-muted hover:bg-canvas"><Icon name="bell" size={20}/><span className="absolute top-2 right-2 size-2 rounded-full border border-white bg-brand" /></button><span className="hidden h-8 w-px bg-line sm:block"/><button onClick={openAccount} aria-label={`Rol ve hesap: ${profile.name}`} className="flex min-h-11 items-center gap-2.5 rounded-xl px-1.5 text-left hover:bg-canvas"><Avatar name={profile.name}/><span className="hidden sm:block"><strong className="block max-w-36 truncate text-sm font-extrabold">{profile.name}</strong><span className="block text-xs font-bold text-muted">{role}</span></span><span className="hidden sm:block"><Icon name="down" size={15}/></span></button></div>
         </div>
       </header>
-      <main className="mx-auto max-w-[1536px] px-4 pt-5 pb-8 sm:px-7 sm:pt-7 lg:px-8">
+
+      <main id="main-content" ref={mainRef} tabIndex={-1} className="mx-auto max-w-[1536px] px-4 pt-5 pb-8 sm:px-7 sm:pt-7 lg:px-8">
         {page === 'home' && <>
           <section className="relative isolate min-h-[248px] overflow-hidden rounded-[23px] bg-[linear-gradient(108deg,#142d4e_12%,#173c69_63%,#2463a6_100%)] px-5 py-7 text-white sm:px-8 sm:py-8 lg:px-9">
             <Bridge/>
@@ -572,56 +1458,586 @@ export default function App() {
               <h1 className="mt-3 text-[32px] leading-[1.12] font-extrabold tracking-[-.05em] sm:text-[43px]">Merhaba, {profile.name.split(' ')[0]}!</h1>
               <p className="mt-2.5 text-base font-extrabold text-[#deedff] sm:text-lg">Geçmişin Deneyimi, Geleceğin Kariyeri.</p>
               <p className="mt-1 max-w-[440px] text-sm leading-relaxed font-medium text-[#d2e5fb]">{role === 'Öğrenci' ? 'Mezunlarla tanış, kariyer fırsatlarını keşfet ve geleceğine yön ver.' : role === 'Mezun' ? 'Deneyimini paylaş, mentorluk taleplerini yönet ve üniversitenle bağını sürdür.' : 'Kariyer ağındaki talepleri, başvuruları ve etkinlik kayıtlarını takip et.'}</p>
-              <button onClick={() => go(role === 'Üniversite Yöneticisi' ? 'admin' : role === 'Mezun' ? 'profile' : 'alumni')} className={`${button} mt-5 bg-white text-navy hover:bg-[#e2efff]`}>{role === 'Üniversite Yöneticisi' ? 'Yönetim paneline git' : role === 'Mezun' ? 'Profilimi Düzenle' : 'Mezun Ağını Keşfet'}<Icon name="arrow" size={17}/></button>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <button onClick={() => go(role === 'Üniversite Yöneticisi' ? 'admin' : role === 'Mezun' ? 'profile' : 'alumni')} className={`${button} bg-white text-navy hover:bg-[#e2efff]`}>{role === 'Üniversite Yöneticisi' ? 'Yönetim paneline git' : role === 'Mezun' ? 'Profilimi Düzenle' : 'Mezun Ağını Keşfet'}<Icon name="arrow" size={17}/></button>
+                <button onClick={() => go('community')} className={`${button} border border-[#8cb9ee]/50 bg-[#1d4878]/80 text-white hover:bg-[#1d4878]`}>Topluluk Akışı<Icon name="sparkle" size={16}/></button>
+              </div>
             </div>
           </section>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{metrics.map((m) => <button key={m.label} onClick={() => go(m.target)} className={`${card} flex min-w-0 items-center gap-2.5 p-3 text-left transition-colors hover:border-brand/40 sm:gap-3.5 sm:p-4`}><span className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-11 ${m.color}`}><Icon name={m.icon} size={20}/></span><span className="min-w-0 flex-1"><strong className="block text-[24px] leading-none font-extrabold tracking-tight">{m.value}</strong><span className="mt-1 block text-sm leading-tight font-semibold text-muted">{m.label}</span></span><span className="hidden text-muted 2xl:block"><Icon name="chevron" size={16}/></span></button>)}</div>
           {role === 'Mezun' && <section className="mt-6"><BlockTitle title="Mentorluk Taleplerim" description="Öğrencilerden gelen Kahve Molası taleplerini yönet." action="Müsaitliğimi düzenle" onAction={() => go('profile')}/>{records(incoming, true)}</section>}
+          {role === 'Öğrenci' && (
+            <SmartMatchSection
+              matches={smartMatches}
+              profilePercent={profilePercent}
+              onViewProfile={(id) => setPanel({ kind: 'person', id })}
+              onBookCoffee={(id) => booking(id)}
+              onEditProfile={() => go('profile')}
+            />
+          )}
+          {role === 'Öğrenci' && (
+            <section className="mt-6">
+              <BadgesAchievementsPanel
+                userId={sessionId}
+                activity={{
+                  eventCount: own.filter((e) => e.kind === 'registration').length,
+                  qrAttendanceCount,
+                  mentoringCount: own.filter((e) => e.kind === 'mentoring').length,
+                  completedMentoringCount: own.filter(
+                    (e) => e.kind === 'mentoring' && e.status === 'Tamamlandı',
+                  ).length,
+                  applicationCount: own.filter((e) => e.kind === 'application').length,
+                  profilePercent,
+                }}
+                onAnnounce={(msg, error) => announce(msg, error)}
+              />
+            </section>
+          )}
+          {role === 'Öğrenci' && (
+            <CareerRoadmapPanel
+              studentSkills={profile.skills}
+              studentCv={profile.cv}
+              studentBio={profile.bio}
+              onAddSkillToProfile={addSkillToProfile}
+              onGoCoffee={() => go('coffee')}
+              onGoJobs={() => go('jobs')}
+              onAnnounce={(msg) => announce(msg)}
+            />
+          )}
+          {role === 'Öğrenci' && (
+            <div className="mt-6">
+              <CompetencyAnalysisPanel
+                skills={profile.skills}
+                interests={profile.interests}
+                bio={profile.bio}
+                cv={profile.cv}
+                department={profile.department}
+                onAddSkill={addSkillToProfile}
+                onGoCoffee={() => go('coffee')}
+                onGoJobs={() => go('jobs')}
+              />
+            </div>
+          )}
+          {role === 'Öğrenci' && (
+            <div className="mt-6">
+              <InterviewSimulationPanel
+                studentDepartment={profile.department}
+                studentSkills={profile.skills}
+                onAnnounce={(msg, error) => announce(msg, error)}
+              />
+            </div>
+          )}
           <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,2.12fr)_minmax(0,1fr)]">
             <section><BlockTitle title="Önerilen Mezunlar" description="Deneyimleriyle sana yol gösterecek mezunlarla tanış." action="Tümünü Gör" onAction={() => go('alumni')}/><div className="grid gap-3 min-[520px]:grid-cols-3">{alumni.slice(0, 3).map((p) => personCard(p))}</div></section>
             <section><BlockTitle title="Yaklaşan Etkinlikler" description="Takvimine yeni bir buluşma ekle." action="Tümü" onAction={() => go('events')}/>{eventRows()}</section>
-            <section><BlockTitle title="Kariyer Fırsatları" description="Kariyerine ilk adımı atabileceğin ilanlar." action="Tümünü Gör" onAction={() => go('jobs')}/><div className={`${card} divide-y divide-line px-4`}>{jobs.slice(0, 2).map((j) => <button key={j.id} onClick={() => setPanel({ kind: 'job', id: j.id })} className="flex min-h-16 w-full items-center gap-3 rounded-lg py-2 text-left hover:bg-canvas"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eaf2fc] text-brand"><Icon name="brief" size={19}/></span><span className="min-w-0 flex-1"><strong className="block text-sm font-extrabold">{j.title}</strong><span className="text-sm text-muted">{j.company} · {j.city}</span></span><Tag>{j.type}</Tag><Icon name="chevron" size={16}/></button>)}</div></section>
-            <section><BlockTitle title="Kahve Molası" description="Kısa bir görüşme, yeni bir bakış açısı."/><div className={`${card} bg-[#fff9f0] p-4`}><span className="mb-2 grid size-10 place-items-center rounded-xl bg-amber-100 text-amber-900"><Icon name="coffee"/></span><p className="text-sm font-semibold text-muted">Bir mezunla 15–20 dakikalık görüşme planla; özgeçmişini, mülakatını veya kariyer hedeflerini konuş.</p><button className={`${link} mt-2`} onClick={() => go('coffee')}>Mentor Bul <Icon name="arrow" size={16}/></button></div></section>
+            {role !== 'Mezun' && (
+              <section><BlockTitle title="Kariyer Fırsatları" description="Kariyerine ilk adımı atabileceğin ilanlar." action="Tümünü Gör" onAction={() => go('jobs')}/><div className={`${card} divide-y divide-line px-4`}>{jobs.slice(0, 2).map((j) => {
+                const saved = savedItems.some((x) => x.kind === 'job' && x.id === j.id)
+                return (
+                  <div key={j.id} className="flex items-center gap-2 py-2">
+                    <button onClick={() => setPanel({ kind: 'job', id: j.id })} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg text-left hover:bg-canvas">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eaf2fc] text-brand"><Icon name="brief" size={19}/></span>
+                      <span className="min-w-0 flex-1"><strong className="block truncate text-sm font-extrabold">{j.title}</strong><span className="text-sm text-muted">{j.company} · {j.city}</span></span>
+                      <Tag>{j.type}</Tag>
+                      <Icon name="chevron" size={16}/>
+                    </button>
+                    <button type="button" onClick={() => handleToggleSave({ id: j.id, kind: 'job', title: j.title, subtitle: j.company, meta: j.city })} className={`${outline} shrink-0 px-3 ${saved ? 'border-amber-500 text-amber-900' : ''}`}>{saved ? 'Kaydedildi' : 'Kaydet'}</button>
+                  </div>
+                )
+              })}</div></section>
+            )}
+            <section><BlockTitle title="Kahve Molası" description={role === 'Mezun' ? 'Mezun arkadaşlarınla kısa görüşmeler planla.' : 'Kısa bir görüşme, yeni bir bakış açısı.'}/><div className={`${card} bg-[#fff9f0] p-4`}><span className="mb-2 grid size-10 place-items-center rounded-xl bg-amber-100 text-amber-900"><Icon name="coffee"/></span><p className="text-sm font-semibold text-muted">{role === 'Mezun' ? 'Mentorluk saatlerini güncelle ve mezun ağıyla bağlantı kur.' : 'Bir mezunla 15–20 dakikalık görüşme planla; özgeçmişini, mülakatını veya kariyer hedeflerini konuş.'}</p><button className={`${link} mt-2`} onClick={() => go(role === 'Mezun' ? 'profile' : 'coffee')}>{role === 'Mezun' ? 'Müsaitliğimi Düzenle' : 'Mentor Bul'} <Icon name="arrow" size={16}/></button></div></section>
           </div>
+          {role !== 'Mezun' && (
+            <div className="mt-6">
+              <ReferralEndorsementsPanel
+                role={role}
+                currentUserId={sessionId}
+                currentUserName={profile.name}
+                currentUserCompany={profile.company}
+                defaultStudentName={role === 'Öğrenci' ? profile.name : 'Ayşe Yıldız'}
+                defaultStudentDepartment={role === 'Öğrenci' ? profile.department : 'Bilgisayar Mühendisliği'}
+                onAnnounce={(msg, error) => announce(msg, error)}
+              />
+            </div>
+          )}
         </>}
-        {page === 'alumni' && <>
-          <PageTitle title="Mezun Ağı" description="Marmara Bölgesi’ndeki mezunları şehir ve sektöre göre keşfet." icon="users"/>
-          <section className={`${card} mb-6 p-4 sm:p-5`}><BlockTitle title="Marmara Mezun Haritası" description="Bir şehir seçerek o bölgedeki mezunları listele."/><MarmaraMap city={city} onCity={(selected) => { setCity(selected); setMarkerJump((count) => count + 1) }}/><div className="mt-4 grid gap-3 sm:grid-cols-2"><Field label="Şehir"><select className={field} value={city} onChange={(e) => setCity(e.target.value)}><option value="">Tüm şehirler</option>{cities.map((c) => <option key={c}>{c}</option>)}</select></Field><Field label="Sektör"><select className={field} value={industry} onChange={(e) => setIndustry(e.target.value)}><option value="">Tüm sektörler</option>{[...new Set(alumni.map((p) => p.industry))].map((s) => <option key={s}>{s}</option>)}</select></Field></div></section>
-          {(() => {
-            const filtered = alumni.filter((p) => (!city || p.city === city) && (!industry || p.industry === industry))
-            return <section aria-labelledby="alumni-results"><div className="mb-3 flex flex-wrap items-center justify-between gap-x-4"><h2 id="alumni-results" tabIndex={-1} ref={resultsRef} className="scroll-mt-20 text-xl font-extrabold tracking-[-.035em]">{city ? `${city} · ` : ''}{filtered.length} mezun</h2>{(city || industry) && <button className={link} onClick={() => { setCity(''); setIndustry(''); resultsRef.current?.focus({ preventScroll: true }) }}>Filtreleri Temizle<Icon name="arrow" size={16}/></button>}</div>{filtered.length ? <div className="grid gap-4 min-[520px]:grid-cols-2 xl:grid-cols-3">{filtered.map((p) => personCard(p))}</div> : <Empty>Bu filtrelerle eşleşen mezun bulunamadı.</Empty>}</section>
-          })()}
-        </>}
+
+        {page === 'alumni' && (() => {
+          const companyOptions = [...new Set(alumni.map((p) => p.company).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR'))
+          const departmentOptions = [...new Set(alumni.map((p) => p.department).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR'))
+          const skillOptions = [...new Set(alumni.flatMap((p) => p.skills).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR'))
+          const industryOptions = [...new Set(alumni.map((p) => p.industry).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr-TR'))
+          const q = norm(alumniQuery.trim())
+
+          const filtered = alumni.filter((p) => {
+            const notBlocked = !privacySettings.blockedIds.includes(p.id)
+            const matchQuery = !q || norm(`${p.name} ${p.title} ${p.company} ${p.city} ${p.department} ${p.industry} ${p.skills.join(' ')}`).includes(q)
+            const matchCity = !city || p.city === city
+            const matchIndustry = !industry || p.industry === industry
+            const matchCompany = !companyFilter || p.company === companyFilter
+            const matchDepartment = !departmentFilter || p.department === departmentFilter
+            const matchSkill = !skillFilter || p.skills.some((s) => norm(s) === norm(skillFilter))
+            return notBlocked && matchQuery && matchCity && matchIndustry && matchCompany && matchDepartment && matchSkill
+          })
+
+          const resetAll = () => {
+            setAlumniQuery('')
+            setCity('')
+            setIndustry('')
+            setCompanyFilter('')
+            setDepartmentFilter('')
+            setSkillFilter('')
+            resultsRef.current?.focus({ preventScroll: true })
+          }
+
+          const hasAnyFilter = Boolean(q || city || industry || companyFilter || departmentFilter || skillFilter)
+
+          return (
+            <>
+              <PageTitle title="Mezun Ağı" description="Marmara Bölgesi’ndeki mezunları şehir, sektör, şirket, bölüm ve yeteneklerine göre keşfet." icon="users"/>
+              <section className={`${card} mb-6 p-4 sm:p-5`}>
+                <BlockTitle title="Marmara Mezun Haritası & Gelişmiş Arama" description="Haritadan şehir seçebilir veya aşağıdaki filtreleri birlikte kullanabilirsin."/>
+                <MarmaraMap city={city} onCity={(selected) => { setCity(selected); setMarkerJump((count) => count + 1) }}/>
+                <AlumniAdvancedSearch
+                  values={{
+                    query: alumniQuery,
+                    city,
+                    industry,
+                    company: companyFilter,
+                    department: departmentFilter,
+                    skill: skillFilter,
+                  }}
+                  options={{
+                    cities,
+                    industries: industryOptions,
+                    companies: companyOptions,
+                    departments: departmentOptions,
+                    skills: skillOptions,
+                  }}
+                  resultCount={filtered.length}
+                  onChange={(next) => {
+                    if (next.query !== undefined) setAlumniQuery(next.query)
+                    if (next.city !== undefined) setCity(next.city)
+                    if (next.industry !== undefined) setIndustry(next.industry)
+                    if (next.company !== undefined) setCompanyFilter(next.company)
+                    if (next.department !== undefined) setDepartmentFilter(next.department)
+                    if (next.skill !== undefined) setSkillFilter(next.skill)
+                  }}
+                  onReset={resetAll}
+                />
+              </section>
+
+              <section aria-labelledby="alumni-results">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+                  <h2 id="alumni-results" tabIndex={-1} ref={resultsRef} className="scroll-mt-20 text-xl font-extrabold tracking-[-.035em]">
+                    {city ? `${city} · ` : ''}{filtered.length} mezun
+                  </h2>
+                  {hasAnyFilter && (
+                    <button className={link} onClick={resetAll}>
+                      Filtreleri Temizle<Icon name="arrow" size={16}/>
+                    </button>
+                  )}
+                </div>
+                {filtered.length ? (
+                  <div className="grid gap-4 min-[520px]:grid-cols-2 xl:grid-cols-3">
+                    {filtered.map((p) => personCard(p))}
+                  </div>
+                ) : (
+                  <Empty>Bu filtrelerle eşleşen mezun bulunamadı.</Empty>
+                )}
+              </section>
+
+              {role !== 'Mezun' && (
+                <section className="mt-6">
+                  <ReferralEndorsementsPanel
+                    role={role}
+                    mode={role === 'Öğrenci' ? 'notes-only' : 'full'}
+                    currentUserId={sessionId}
+                    currentUserName={profile.name}
+                    currentUserCompany={profile.company}
+                    defaultStudentName={role === 'Öğrenci' ? profile.name : 'Ayşe Yıldız'}
+                    defaultStudentDepartment={role === 'Öğrenci' ? profile.department : 'Bilgisayar Mühendisliği'}
+                    onAnnounce={(msg, error) => announce(msg, error)}
+                  />
+                </section>
+              )}
+            </>
+          )
+        })()}
+
+        {page === 'projects' && role !== 'Mezun' && (
+          <>
+            <PageTitle
+              title="Projeler"
+              description="Öğrenci projeleri aç, yazılımcı, tasarımcı veya iş analisti ara."
+              icon="layers"
+            />
+            <ProjectBoardPanel
+              projects={projects}
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              currentUserDepartment={profile.department}
+              canCreate={role === 'Öğrenci'}
+              onCreateProject={handleCreateProject}
+              onApplyRole={handleApplyProjectRole}
+              onReviewApplication={handleReviewProjectApplication}
+            />
+            <section className="mt-6">
+              <SkillEndorsementsPanel
+                targetUserId={demoIds.Öğrenci}
+                targetUserName={profiles.Öğrenci.name}
+                currentUserId={sessionId}
+                currentUserName={profile.name}
+                currentUserRole={role}
+                currentUserCompany={profile.company}
+                endorsements={skillEndorsements}
+                onToggleEndorse={(input) =>
+                  handleToggleSkillEndorse(demoIds.Öğrenci, profiles.Öğrenci.name, input)
+                }
+                onUpsertEndorse={(input) =>
+                  handleUpsertSkillEndorse(demoIds.Öğrenci, profiles.Öğrenci.name, input)
+                }
+              />
+            </section>
+          </>
+        )}
+
         {page === 'coffee' && <>
           <PageTitle title="Kahve Molası" description="Bir mezunla 15–20 dakikalık çevrim içi kariyer görüşmesi planla." icon="coffee"/>
           <div className={`${card} mb-6 p-4 sm:p-5`}><BlockTitle title="Görüşme hazırlığı" description="Randevu alırken notuna ekleyebileceğin örnek sorular."/><div className="grid gap-3 sm:grid-cols-3">{templates.map((t) => <details key={t.title} className="rounded-xl border border-line bg-canvas px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-extrabold">{t.title}</summary><p className="mb-3 text-sm leading-relaxed text-muted">{t.text}</p></details>)}</div></div>
           <BlockTitle title="Görüşmeye Açık Mentorlar" description="Bir mentor seç, takvimden uygun gün ve saati belirle."/><div className="grid gap-4 min-[520px]:grid-cols-2 xl:grid-cols-3">{mentors.map((p) => personCard(p, true))}</div>
           <section className="mt-6"><BlockTitle title="Randevu Taleplerim"/>{records(own.filter((e) => e.kind === 'mentoring'))}</section>
+          <section className="mt-6">
+            <MentoringProgressPanel
+              sessions={own
+                .filter((e) => e.kind === 'mentoring')
+                .map((e) => ({
+                  key: e.key,
+                  mentorName: titleOf(e) ?? 'Mezun',
+                  date: e.date,
+                  status: e.status,
+                  note: e.note,
+                }))}
+              mentorNames={mentors.map((m) => m.name)}
+              onAnnounce={(msg, error) => announce(msg, error)}
+            />
+          </section>
+          <section className="mt-6">
+            <MentoringImpactPanel
+              role={role}
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              mentorOptions={mentors.map((m) => m.name)}
+              records={impactRecords}
+              onAddPreGoal={handleAddImpactPreGoal}
+              onUpdatePostGoal={handleUpdateImpactPostGoal}
+              onAnnounce={(msg, error) => announce(msg, error)}
+            />
+          </section>
         </>}
-        {page === 'jobs' && <>
+
+        {page === 'jobs' && role !== 'Mezun' && <>
           <PageTitle title="Kariyer Fırsatları" description="Staj, iş ve vaka çalışması ilanlarına göz at ve başvur." icon="brief"/>
           <JobTabs value={jobType} onChange={setJobType}/>
           <section role="tabpanel" id="job-results" aria-labelledby={`job-tab-${jobTabs.findIndex((tab) => tab.id === jobType)}`} tabIndex={0} className="rounded-xl">
             <div className={`${card} mb-5 grid gap-3 p-4 md:grid-cols-[2fr_1fr]`}><Field label="İlan ara"><input className={field} type="search" value={jobQuery} onChange={(e) => setJobQuery(e.target.value)} placeholder="Pozisyon veya şirket adı"/></Field><Field label="Şehir"><select className={field} value={jobCity} onChange={(e) => setJobCity(e.target.value)}><option value="">Tüm şehirler</option>{cities.map((c) => <option key={c}>{c}</option>)}</select></Field></div>
             {(() => {
               const filtered = jobs.filter((j) => norm(`${j.title} ${j.company}`).includes(norm(jobQuery.trim())) && (!jobType || jobType === j.type) && (!jobCity || jobCity === j.city))
-              return <><BlockTitle title={`${filtered.length} ilan`} action={jobQuery || jobCity ? 'Filtreleri Temizle' : undefined} onAction={() => { setJobQuery(''); setJobCity('') }}/>{filtered.length ? <div className="grid gap-4 sm:grid-cols-2">{filtered.map((j) => <article key={j.id} className={`${card} flex flex-col items-start p-5`}><div className="mb-3 flex w-full items-center justify-between gap-2"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf2fc] text-brand"><Icon name="building"/></span><Tag>{j.type}</Tag></div><h2 className="font-extrabold">{j.title}</h2><p className="mt-1 text-sm font-semibold text-muted">{j.company} · {j.city}</p><p className="mt-3 mb-4 text-sm text-muted">{j.text}</p><button className={`${outline} mt-auto`} onClick={() => setPanel({ kind: 'job', id: j.id })}>İlanı İncele<Icon name="arrow" size={16}/></button></article>)}</div> : <Empty>Aramana uygun ilan bulunamadı.</Empty>}</>
+              return <><BlockTitle title={`${filtered.length} ilan`} action={jobQuery || jobCity ? 'Filtreleri Temizle' : undefined} onAction={() => { setJobQuery(''); setJobCity('') }}/>{filtered.length ? <div className="grid gap-4 sm:grid-cols-2">{filtered.map((j) => {
+                const saved = savedItems.some((x) => x.kind === 'job' && x.id === j.id)
+                return <article key={j.id} className={`${card} flex flex-col items-start p-5`}><div className="mb-3 flex w-full items-center justify-between gap-2"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf2fc] text-brand"><Icon name="building"/></span><Tag>{j.type}</Tag></div><h2 className="font-extrabold">{j.title}</h2><p className="mt-1 text-sm font-semibold text-muted">{j.company} · {j.city}</p><p className="mt-3 mb-4 text-sm text-muted">{j.text}</p><div className="mt-auto flex flex-wrap gap-2"><button className={outline} onClick={() => setPanel({ kind: 'job', id: j.id })}>İlanı İncele<Icon name="arrow" size={16}/></button><button type="button" onClick={() => handleToggleSave({ id: j.id, kind: 'job', title: j.title, subtitle: j.company, meta: j.city })} className={`${outline} ${saved ? 'border-amber-500 text-amber-900' : ''}`}>{saved ? 'Kaydedildi' : 'Kaydet'}</button></div></article>
+              })}</div> : <Empty>Aramana uygun ilan bulunamadı.</Empty>}</>
             })()}
           </section>
           <section className="mt-6"><BlockTitle title="Başvurularım"/>{records(own.filter((e) => e.kind === 'application'))}</section>
+          <section className="mt-6">
+            <IndustryCooperationPanel
+              postings={coopPostings}
+              applications={coopApplications}
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              currentUserDepartment={profile.department}
+              canPublish={role === 'Üniversite Yöneticisi'}
+              onCreatePosting={(input) => {
+                const next: CooperationPosting = {
+                  id: `coop-${Date.now()}`,
+                  ...input,
+                  status: 'Açık',
+                  createdAt: new Date().toISOString().slice(0, 10),
+                  createdById: sessionId,
+                  createdByName: profile.name,
+                  applicantIds: [],
+                }
+                setCoopPostings((prev) => [next, ...prev])
+                announce('Üniversite–sektör iş birliği ilanı yayınlandı.')
+              }}
+              onApplyPosting={(postingId, pitchText) => {
+                const appRecord: CooperationApplication = {
+                  id: `coop-app-${Date.now()}`,
+                  postingId,
+                  applicantId: sessionId,
+                  applicantName: profile.name,
+                  applicantDepartment: profile.department,
+                  pitch: pitchText,
+                  createdAt: new Date().toLocaleDateString('tr-TR'),
+                  status: 'Gönderildi',
+                }
+                setCoopApplications((prev) => [appRecord, ...prev])
+                setCoopPostings((prev) =>
+                  prev.map((p) => (p.id === postingId ? { ...p, applicantIds: [...new Set([...p.applicantIds, sessionId])] } : p)),
+                )
+                announce('İş birliği çağrısına başvurun gönderildi.')
+              }}
+              onToggleStatus={(postingId) => {
+                setCoopPostings((prev) =>
+                  prev.map((p) => (p.id === postingId ? { ...p, status: p.status === 'Açık' ? 'Başvurular Kapandı' : 'Açık' } : p)),
+                )
+                announce('İlan durumu güncellendi.')
+              }}
+            />
+          </section>
         </>}
+
         {page === 'events' && <>
           <PageTitle title="Etkinlikler" description="Şirket gezileri, konferanslar ve mezun buluşmalarıyla ağını genişlet." icon="calendar"/>
           <div className="grid gap-4 sm:grid-cols-2">{events.map((e) => {
             const registered = existing('registration', e.id)
-            return <article key={e.id} className={`${card} flex flex-col items-start p-5`}><div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 rounded-lg bg-[#eaf2fc] px-3 py-2 text-sm font-extrabold text-brand"><Icon name="calendar" size={16}/>{trDate(dateAfter(e.offset), { day: 'numeric', month: 'long' })} · {e.hour}</span><Tag color={registered ? 'green' : 'purple'}>{registered ? 'Kayıtlı' : e.type}</Tag></div><h2 className="font-extrabold">{e.title}</h2><p className="mt-1 flex items-center gap-1 text-sm text-muted"><Icon name="map" size={16}/>{e.place}</p><p className="mt-3 mb-4 text-sm text-muted">{e.text}</p><div className="mt-auto flex flex-wrap gap-2"><button className={outline} onClick={() => setPanel({ kind: 'event', id: e.id })}>Etkinliği İncele<Icon name="arrow" size={16}/></button>{!registered && <button className={solid} onClick={() => register(e)}>Kaydol</button>}</div></article>
+            const saved = savedItems.some((x) => x.kind === 'event' && x.id === e.id)
+            return <article key={e.id} className={`${card} flex flex-col items-start p-5`}><div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2"><span className="inline-flex items-center gap-2 rounded-lg bg-[#eaf2fc] px-3 py-2 text-sm font-extrabold text-brand"><Icon name="calendar" size={16}/>{trDate(dateAfter(e.offset), { day: 'numeric', month: 'long' })} · {e.hour}</span><Tag color={registered ? 'green' : 'purple'}>{registered ? 'Kayıtlı' : e.type}</Tag></div><h2 className="font-extrabold">{e.title}</h2><p className="mt-1 flex items-center gap-1 text-sm text-muted"><Icon name="map" size={16}/>{e.place}</p><p className="mt-3 mb-4 text-sm text-muted">{e.text}</p><div className="mt-auto flex flex-wrap gap-2"><button className={outline} onClick={() => setPanel({ kind: 'event', id: e.id })}>Etkinliği İncele<Icon name="arrow" size={16}/></button>{!registered && <button className={solid} onClick={() => register(e)}>Kaydol</button>}<button type="button" onClick={() => handleToggleSave({ id: e.id, kind: 'event', title: e.title, subtitle: e.place, meta: e.hour })} className={`${outline} ${saved ? 'border-amber-500 text-amber-900' : ''}`}>{saved ? 'Kaydedildi' : 'Kaydet'}</button></div></article>
           })}</div>
           <section className="mt-6"><BlockTitle title="Etkinlik Kayıtlarım"/>{records(own.filter((e) => e.kind === 'registration'))}</section>
+          <section className="mt-6">
+            <EventQrCheckInPanel
+              role={role}
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              events={events.map((ev) => ({
+                id: ev.id,
+                title: ev.title,
+                place: ev.place,
+                dateLabel: trDate(dateAfter(ev.offset), { day: 'numeric', month: 'long' }),
+                hour: ev.hour,
+              }))}
+              onAnnounce={(msg, error) => announce(msg, error)}
+            />
+          </section>
+          <section className="mt-6">
+            <AlumniGroupsPanel
+              groups={alumniGroups}
+              meetups={alumniMeetups}
+              currentUserId={sessionId}
+              defaultOwnerName={profile.name}
+              defaultDepartment={profile.department}
+              defaultCity={profile.city}
+              defaultGradYear={profile.gradYear}
+              defaultClassYear={profile.classYear}
+              canCreateGroup={role === 'Mezun' || role === 'Üniversite Yöneticisi'}
+              onCreateGroup={(input) => {
+                const next: AlumniGroup = {
+                  id: `grp-${Date.now()}`,
+                  ...input,
+                  ownerId: sessionId,
+                  ownerName: profile.name,
+                  memberIds: [sessionId],
+                  createdAt: new Date().toISOString().slice(0, 10),
+                }
+                setAlumniGroups((prev) => [next, ...prev])
+                announce('Yeni mezun/sınıf grubu oluşturuldu.')
+              }}
+              onToggleJoinGroup={(groupId) => {
+                setAlumniGroups((prev) =>
+                  prev.map((g) => {
+                    if (g.id !== groupId) return g
+                    const exists = g.memberIds.includes(sessionId)
+                    return {
+                      ...g,
+                      memberIds: exists ? g.memberIds.filter((id) => id !== sessionId) : [...g.memberIds, sessionId],
+                    }
+                  }),
+                )
+                announce('Grup üyeliğin güncellendi.')
+              }}
+              onCreateMeetup={(input) => {
+                const next: AlumniMeetup = {
+                  id: `mt-${Date.now()}`,
+                  ...input,
+                  organizerName: profile.name,
+                  attendeeIds: [sessionId],
+                }
+                setAlumniMeetups((prev) => [next, ...prev])
+                announce('Grup buluşması planlandı.')
+              }}
+              onToggleAttendMeetup={(meetupId) => {
+                setAlumniMeetups((prev) =>
+                  prev.map((m) => {
+                    if (m.id !== meetupId) return m
+                    const exists = m.attendeeIds.includes(sessionId)
+                    return {
+                      ...m,
+                      attendeeIds: exists ? m.attendeeIds.filter((id) => id !== sessionId) : [...m.attendeeIds, sessionId],
+                    }
+                  }),
+                )
+                announce('Buluşma katılım durumun güncellendi.')
+              }}
+            />
+          </section>
+          <section className="mt-6">
+            <VirtualCareerFairPanel
+              role={role}
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              currentUserDepartment={profile.department}
+              defaultCompany={profile.company}
+              defaultCity={profile.city}
+              booths={fairBooths}
+              requests={fairRequests}
+              onCreateBooth={handleCreateFairBooth}
+              onToggleBoothStatus={handleToggleFairBoothStatus}
+              onRequestMeeting={handleRequestFairMeeting}
+              onDecideRequest={handleDecideFairRequest}
+              onAnnounce={(msg, error) => announce(msg, error)}
+            />
+          </section>
         </>}
+
+        {page === 'community' && (
+          <>
+            <CommunityFeedPanel
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              currentUserRole={role}
+              currentUserMeta={
+                [profile.department, profile.company, profile.city].filter(Boolean).join(' · ') || role
+              }
+              blockedIds={privacySettings.blockedIds}
+              onOpenAuthor={(authorId) => setPanel({ kind: 'person', id: authorId })}
+              onAnnounce={(msg, error) => announce(msg, error)}
+            />
+            <div className="mt-6">
+              <SuccessStoriesPanel
+                stories={successStories}
+                currentUserId={sessionId}
+                defaultAuthorName={profile.name}
+                defaultDepartment={profile.department}
+                defaultCompany={profile.company}
+                defaultCity={profile.city}
+                canPublish={role === 'Mezun' || role === 'Üniversite Yöneticisi'}
+                savedIds={savedItems.filter((x) => x.kind === 'alumni' && successStories.some((s) => s.id === x.id)).map((x) => x.id)}
+                onCreateStory={(input) => {
+                  const words = input.body.trim().split(/\s+/).length
+                  const next: SuccessStory = {
+                    id: `story-${Date.now()}`,
+                    authorId: sessionId,
+                    authorName: profile.name,
+                    authorRole: profile.profession || role,
+                    authorCompany: input.company,
+                    authorCity: input.city,
+                    department: profile.department,
+                    gradYear: input.gradYear,
+                    category: input.category,
+                    title: input.title,
+                    excerpt: input.excerpt,
+                    body: input.body,
+                    takeaway: input.takeaway,
+                    highlights: input.highlights,
+                    createdAt: new Date().toISOString().slice(0, 10),
+                    readMinutes: Math.max(2, Math.round(words / 160)),
+                    likedBy: [],
+                  }
+                  setSuccessStories((prev) => [next, ...prev])
+                  announce('Başarı hikâyen yayınlandı.')
+                }}
+                onToggleLike={(storyId) => {
+                  setSuccessStories((prev) =>
+                    prev.map((s) => {
+                      if (s.id !== storyId) return s
+                      const exists = s.likedBy.includes(sessionId)
+                      return {
+                        ...s,
+                        likedBy: exists ? s.likedBy.filter((id) => id !== sessionId) : [...s.likedBy, sessionId],
+                      }
+                    }),
+                  )
+                }}
+                onToggleSaveStory={(story) => {
+                  handleToggleSave({
+                    id: story.id,
+                    kind: 'alumni',
+                    title: story.title,
+                    subtitle: `${story.authorName} · ${story.authorCompany}`,
+                    meta: story.category,
+                  })
+                }}
+                onOpenAuthor={(authorId) => setPanel({ kind: 'person', id: authorId })}
+                onBookMentor={(authorId) => booking(authorId)}
+              />
+            </div>
+          </>
+        )}
+
+        {page === 'calendar' && (
+          <CalendarPanel
+            items={calendarItems}
+            onAddMeeting={(input) => {
+              setCustomMeetings((prev) => [...prev, { id: `mtg-${Date.now()}`, ...input }])
+              announce('Görüşme takvime eklendi.')
+            }}
+            onDeleteMeeting={(id) => {
+              setCustomMeetings((prev) => prev.filter((m) => m.id !== id))
+              announce('Görüşme takvimden silindi.')
+            }}
+            onOpenSource={(kind, sourceId) => {
+              if (kind === 'coffee') setPanel({ kind: 'person', id: sourceId })
+              else if (kind === 'event') setPanel({ kind: 'event', id: sourceId })
+            }}
+          />
+        )}
+
         {page === 'profile' && <>
           <PageTitle title="Profilim" description="Demo profilini ve kişisel bilgilerini düzenle." icon="user"/>
+          {role === 'Öğrenci' && (
+            <div className="mb-5 max-w-3xl">
+              <ProfileCompletionCard
+                criteria={profileCompletion}
+                onFocusField={(fieldName) => {
+                  const el = document.querySelector<HTMLElement>(`form [name="${fieldName}"]`)
+                  el?.focus({ preventScroll: false })
+                }}
+              />
+            </div>
+          )}
+          {endorsedSkillsForProfile.length > 0 && (
+            <section className={`${card} mb-5 max-w-3xl p-4`}>
+              <h2 className="text-sm font-extrabold text-navy">Doğrulanmış Yetkinlikler</h2>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {endorsedSkillsForProfile.map((sk) => (
+                  <Tag key={sk} color="green"><Icon name="check" size={13} />{sk}</Tag>
+                ))}
+              </div>
+            </section>
+          )}
+          {role === 'Öğrenci' && (
+            <section className="mb-6 max-w-3xl">
+              <BadgesAchievementsPanel
+                userId={sessionId}
+                activity={{
+                  eventCount: own.filter((e) => e.kind === 'registration').length,
+                  qrAttendanceCount,
+                  mentoringCount: own.filter((e) => e.kind === 'mentoring').length,
+                  completedMentoringCount: own.filter(
+                    (e) => e.kind === 'mentoring' && e.status === 'Tamamlandı',
+                  ).length,
+                  applicationCount: own.filter((e) => e.kind === 'application').length,
+                  profilePercent,
+                }}
+                onAnnounce={(msg, error) => announce(msg, error)}
+              />
+            </section>
+          )}
           <form key={sessionId} onSubmit={handleProfile} noValidate className={`${card} grid max-w-3xl gap-4 p-5`}>
-            <div className="flex items-center gap-3"><Avatar name={profile.name} big/><div><p className="font-extrabold">{profile.name}</p><Tag>{role}</Tag></div></div>
+            <div className="flex flex-wrap items-center gap-3"><Avatar name={profile.name} big/><div><p className="font-extrabold">{profile.name}</p><div className="mt-1 flex flex-wrap gap-1.5"><Tag>{role}</Tag>{role === 'Mezun' && <VerifiedBadge status={myVerificationStatus} />}</div></div></div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Ad ve soyad"><input className={field} name="name" autoComplete="name" defaultValue={profile.name} required maxLength={64}/></Field>
               <Field label="E-posta"><input className={field} name="email" type="email" autoComplete="email" defaultValue={profile.email} placeholder="ad@universite.edu.tr"/></Field>
@@ -634,35 +2050,388 @@ export default function App() {
             <div className="grid gap-4 sm:grid-cols-2"><Field label="Beceriler"><input className={field} name="skills" defaultValue={profile.skills} placeholder="Örnek: Veri analizi, Sunum" maxLength={200}/></Field><Field label="İlgi alanları"><input className={field} name="interests" defaultValue={profile.interests} placeholder="Örnek: Otomotiv, Ürün yönetimi" maxLength={200}/></Field></div>
             <Field label="CV / Özgeçmiş bilgileri"><textarea className={field} name="cv" defaultValue={profile.cv} rows={4} maxLength={1500} placeholder="Eğitim, deneyim, projeler ve sertifikalar"/></Field>
             {role === 'Mezun' && <fieldset><legend className="text-sm font-extrabold">Mentorluk için müsait olduğum saatler</legend><div className="flex flex-wrap gap-2">{['11:00', '14:00', '16:00'].map((slot) => <label key={slot} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold"><input type="checkbox" name="availability" value={slot} defaultChecked={profile.availability.includes(slot)}/>{slot}</label>)}</div></fieldset>}
-            <div className="flex flex-wrap gap-2"><button type="submit" className={solid}>Değişiklikleri Kaydet</button><button type="button" className={outline} onClick={openAccount}>Rolü Değiştir</button></div>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className={solid}>Değişiklikleri Kaydet</button>
+              {role === 'Öğrenci' && (
+                <button type="button" className={outline} onClick={() => setCvBuilderOpen(true)}>
+                  CV Oluştur / PDF İndir
+                </button>
+              )}
+              <button type="button" className={outline} onClick={openAccount}>Rolü Değiştir</button>
+            </div>
           </form>
+
+          {(() => {
+            const endorseTargets = [
+              { id: demoIds.Öğrenci, name: `${profiles.Öğrenci.name} (Öğrenci)` },
+              ...alumni
+                .filter((a) => a.id !== sessionId)
+                .map((a) => ({ id: a.id, name: `${a.name} · ${a.company}` })),
+            ]
+            const activeTarget = endorseTargets.find((t) => t.id === endorseTargetId) ?? endorseTargets[0]
+            const targetId = role === 'Öğrenci' ? sessionId : activeTarget.id
+            const targetName = role === 'Öğrenci' ? profile.name : activeTarget.name
+
+            return (
+              <section className="mt-6 max-w-3xl space-y-3">
+                {(role === 'Mezun' || role === 'Üniversite Yöneticisi') && endorseTargets.length > 0 && (
+                  <div className={`${card} flex flex-wrap items-center justify-between gap-3 p-4`}>
+                    <div>
+                      <h2 className="text-sm font-extrabold text-navy">Birlikte Çalışılan Kişiyi Onayla</h2>
+                      <p className="text-xs text-muted">Excel, Python, Proje Yönetimi veya İletişim yetkinliğini doğrula.</p>
+                    </div>
+                    <select
+                      aria-label="Onaylanacak kişi"
+                      value={activeTarget.id}
+                      onChange={(e) => setEndorseTargetId(e.target.value)}
+                      className={`${field} max-w-xs`}
+                    >
+                      {endorseTargets.map((t) => (
+                        <option key={t.id} value={t.id}>{t.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <SkillEndorsementsPanel
+                  targetUserId={targetId}
+                  targetUserName={targetName}
+                  currentUserId={sessionId}
+                  currentUserName={profile.name}
+                  currentUserRole={role}
+                  currentUserCompany={profile.company}
+                  endorsements={skillEndorsements}
+                  onToggleEndorse={(input) => handleToggleSkillEndorse(targetId, targetName, input)}
+                  onUpsertEndorse={(input) => handleUpsertSkillEndorse(targetId, targetName, input)}
+                />
+              </section>
+            )
+          })()}
+
+          {role === 'Mezun' && (
+            <section className={`${card} mt-6 max-w-3xl p-5`}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xl font-extrabold tracking-[-.035em]">Mezun Bağlantı Doğrulaması</h2>
+                  <p className="mt-1 text-sm text-muted">Üniversite mezuniyet kaydını yönetici onayına gönder; onaylanınca profilinde ve kartlarda rozet görünür.</p>
+                </div>
+                <VerifiedBadge status={myVerificationStatus} />
+              </div>
+              {myLatestVerification && (
+                <div className="mb-4 rounded-xl border border-line bg-canvas p-3 text-sm">
+                  <p className="font-bold text-navy">Son Talep: {myLatestVerification.submittedAt} · {myLatestVerification.status === 'verified' ? 'Onaylandı' : myLatestVerification.status === 'pending' ? 'Onay Bekliyor' : 'Reddedildi'}</p>
+                  <p className="mt-1 text-muted">{myLatestVerification.evidenceNote}</p>
+                  {myLatestVerification.reviewerNote && <p className="mt-1 text-xs font-semibold text-brand">Yönetici Notu: {myLatestVerification.reviewerNote}</p>}
+                </div>
+              )}
+              <form onSubmit={submitVerificationRequest} className="grid gap-3">
+                <Field label="Diploma / Öğrenci No / LinkedIn veya Kanıt Notu">
+                  <textarea
+                    className={field}
+                    rows={3}
+                    maxLength={400}
+                    value={evidenceNote}
+                    onChange={(e) => setEvidenceNote(e.target.value)}
+                    placeholder="Örn. 2018 Endüstri Mühendisliği mezunu, diploma no veya LinkedIn profil bağlantısı"
+                  />
+                </Field>
+                <button type="submit" className={`${solid} justify-self-start`} disabled={myVerificationStatus === 'pending'}>
+                  {myVerificationStatus === 'pending' ? 'Doğrulama Talebi Beklemede' : 'Doğrulama Talebi Gönder'}
+                </button>
+              </form>
+            </section>
+          )}
+
+          {role === 'Mezun' && (
+            <div className="mt-6 max-w-3xl">
+              <DigitalAlumniCardPanel
+                role={role}
+                currentUserId={sessionId}
+                currentUserName={profile.name}
+                profile={profile}
+                verificationStatus={myVerificationStatus}
+                registry={digitalCards}
+                checkLogs={cardCheckLogs}
+                onIssueCard={(cardItem) => setDigitalCards((prev) => ({ ...prev, [cardItem.alumniId]: cardItem }))}
+                onRecordCheck={(log) => setCardCheckLogs((prev) => [log, ...prev])}
+                onAnnounce={(msg, error) => announce(msg, error)}
+              />
+            </div>
+          )}
+
           <section className="mt-6"><BlockTitle title={role === 'Mezun' ? 'Gelen Mentorluk Talepleri' : 'İşlem Geçmişim'}/>{role === 'Mezun' ? records(incoming, true) : records(own)}</section>
         </>}
-        
-        {page === 'following' && <FollowingPanel followedIds={followedIds} onToggleFollow={toggleFollow} onOpenProfile={(id) => setPanel({ kind: 'person', id })} />}
-        
+
+        {page === 'applications' && role !== 'Mezun' && (() => {
+          const myApps: ApplicationRecord[] = own
+            .filter((e) => e.kind === 'application')
+            .map((e) => {
+              const jobItem = jobs.find((j) => j.id === e.target)
+              const status = normalizeAppStatus(e.status)
+              return {
+                key: e.key,
+                target: e.target,
+                title: jobItem?.title ?? 'Kariyer İlanı',
+                company: jobItem?.company ?? 'Kurum belirtilmedi',
+                city: jobItem?.city,
+                type: jobItem?.type,
+                status,
+                date: e.date,
+                note: e.note,
+                canCancel: status === 'Beklemede' || status === 'İnceleniyor',
+              }
+            })
+          return (
+            <ApplicationsPanel
+              applications={myApps}
+              onOpenJob={(jobId) => setPanel({ kind: 'job', id: jobId })}
+              onCancel={(key) => {
+                const targetEntry = entries.find((item) => item.key === key)
+                if (targetEntry) removeEntry(targetEntry, 'Başvurun iptal edildi.')
+              }}
+            />
+          )
+        })()}
+
+        {page === 'settings' && (
+          <div className="grid gap-6">
+            <SettingsPanel
+              reviewCount={localReviews.length}
+              messageCount={0}
+              onClearLocal={() => {
+                localStorage.removeItem('kk_reviews')
+                localStorage.removeItem('kk_messages')
+                localStorage.removeItem('kk_saved')
+                window.location.reload()
+              }}
+              onAnnounce={(msg) => announce(msg)}
+            />
+            <AccessibilityPanel
+              settings={a11y}
+              onChange={setA11y}
+              onAnnounce={(msg) => announce(msg)}
+            />
+            <FeedbackPanel
+              items={feedbackItems}
+              isAdmin={false}
+              onSubmit={submitFeedback}
+              events={events.map((ev) => ({ id: ev.id, title: ev.title }))}
+              mentors={mentors.map((m) => ({ id: m.id, name: m.name }))}
+            />
+          </div>
+        )}
+
+        {page === 'privacy' && (
+          <PrivacySafetyPanel
+            settings={privacySettings}
+            reports={safetyReports}
+            alumni={alumni.map((a) => ({ id: a.id, name: a.name, company: a.company, city: a.city }))}
+            onUpdateSettings={(next) => {
+              setPrivacySettings(next)
+              announce('Gizlilik ve iletişim ayarların kaydedildi.')
+            }}
+            onUnblock={(id, name) => toggleBlockUser(id, name)}
+            onSubmitReport={(targetId, targetName, reason, details) => {
+              const report: SafetyReport = {
+                id: `rep-${Date.now()}`,
+                targetId,
+                targetName,
+                reason,
+                details,
+                createdAt: new Date().toLocaleDateString('tr-TR'),
+                status: 'İnceleniyor',
+              }
+              setSafetyReports((prev) => [report, ...prev])
+              announce(`${targetName} hakkında bildirimin alındı.`)
+            }}
+            onClearReports={() => {
+              setSafetyReports([])
+              announce('Bildirim geçmişi temizlendi.')
+            }}
+          />
+        )}
+
         {page === 'inbox' && <InboxPanel senderName={profile.name} onAnnounce={(msg) => announce(msg)} />}
+        {page === 'following' && <FollowingPanel followedIds={followedIds} onToggleFollow={toggleFollow} onOpenProfile={(id) => setPanel({ kind: 'person', id })} />}
+        {page === 'saved' && (
+          <SavedPanel
+            items={savedItems}
+            onRemove={(kind, id) => {
+              setSavedItems((prev) => {
+                const next = prev.filter((x) => !(x.kind === kind && x.id === id))
+                saveList(next)
+                announce('Kaydedilenlerden çıkarıldı.')
+                return next
+              })
+            }}
+            onOpen={(item) => {
+              if (item.kind === 'alumni') setPanel({ kind: 'person', id: item.id })
+              else if (item.kind === 'job') setPanel({ kind: 'job', id: item.id })
+              else setPanel({ kind: 'event', id: item.id })
+            }}
+            onClearAll={() => {
+              setSavedItems([])
+              saveList([])
+              announce('Kaydedilenler temizlendi.')
+            }}
+          />
+        )}
+
         {page === 'admin' && role === 'Üniversite Yöneticisi' && <>
-          <PageTitle title="Yönetim Paneli" description="Bu tarayıcıdaki demo taleplerini, başvuruları ve etkinlik kayıtlarını yönet." icon="shield"/>
+          <PageTitle title="Yönetim Paneli" description="Öğrenci, mezun, etkileşim ve güvenlik metriklerini grafiklerle izle; talepleri ve mezun doğrulamalarını yönet." icon="shield"/>
+          <AdminAnalyticsPanel
+            studentCount={accounts.filter((a) => a.role === 'Öğrenci').length + 1}
+            alumniCount={alumni.length}
+            activeUserCount={Math.max(accounts.length + 2, alumni.length + 1)}
+            mentorCount={mentors.length}
+            jobCount={jobs.length}
+            eventCount={events.length}
+            entries={entries}
+            reportCount={safetyReports.length}
+            blockedCount={privacySettings.blockedIds.length}
+            selectedKind={recordFilter}
+            onSelectKind={(kind) => setRecordFilter(kind)}
+            onAnnounce={(msg, error) => announce(msg, error)}
+          />
+          <section className="mb-6">
+            <MentoringImpactPanel
+              role={role}
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              mentorOptions={mentors.map((m) => m.name)}
+              records={impactRecords}
+              onAddPreGoal={handleAddImpactPreGoal}
+              onUpdatePostGoal={handleUpdateImpactPostGoal}
+              onAnnounce={(msg, error) => announce(msg, error)}
+            />
+          </section>
+          <section className="mb-6">
+            <VirtualCareerFairPanel
+              role={role}
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              currentUserDepartment={profile.department}
+              defaultCompany={profile.company}
+              defaultCity={profile.city}
+              booths={fairBooths}
+              requests={fairRequests}
+              onCreateBooth={handleCreateFairBooth}
+              onToggleBoothStatus={handleToggleFairBoothStatus}
+              onRequestMeeting={handleRequestFairMeeting}
+              onDecideRequest={handleDecideFairRequest}
+              onAnnounce={(msg, error) => announce(msg, error)}
+            />
+          </section>
+          <section className="mb-6">
+            <BlockTitle title="Mezun Doğrulama Talepleri" description="Mezunların üniversite bağlantısı başvurularını incele, onayla veya reddet."/>
+            {verificationRequests.length ? (
+              <div className={`${card} divide-y divide-line`}>
+                {verificationRequests.map((req) => (
+                  <div key={req.id} className="grid gap-3 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="font-extrabold">{req.alumniName}</strong>
+                        <VerifiedBadge status={req.status} />
+                        <span className="text-xs text-muted">{req.submittedAt}</span>
+                      </div>
+                      <p className="mt-1 text-sm text-muted">{req.department}{req.company ? ` · ${req.company}` : ''}{req.gradYear ? ` · ${req.gradYear}` : ''}</p>
+                      <p className="mt-1 text-sm text-navy">{req.evidenceNote}</p>
+                      {req.reviewerNote && <p className="mt-1 text-xs font-semibold text-brand">Not: {req.reviewerNote}</p>}
+                    </div>
+                    {req.status === 'pending' && (
+                      <div className="grid gap-2 sm:w-64">
+                        <input
+                          className={field}
+                          placeholder="İsteğe bağlı inceleme notu"
+                          value={reviewerNotes[req.id] ?? ''}
+                          onChange={(e) => setReviewerNotes((prev) => ({ ...prev, [req.id]: e.target.value }))}
+                        />
+                        <div className="flex gap-2">
+                          <button type="button" className={`${solid} flex-1 px-3`} onClick={() => reviewVerification(req.id, 'verified')}>Onayla</button>
+                          <button type="button" className={`${outline} flex-1 px-3`} onClick={() => reviewVerification(req.id, 'rejected')}>Reddet</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Empty>Henüz mezun doğrulama talebi yok.</Empty>
+            )}
+          </section>
+          <section className="mb-6">
+            <DigitalAlumniCardPanel
+              role={role}
+              currentUserId={sessionId}
+              currentUserName={profile.name}
+              profile={profile}
+              verificationStatus={myVerificationStatus}
+              registry={digitalCards}
+              checkLogs={cardCheckLogs}
+              onIssueCard={(cardItem) => setDigitalCards((prev) => ({ ...prev, [cardItem.alumniId]: cardItem }))}
+              onRecordCheck={(log) => setCardCheckLogs((prev) => [log, ...prev])}
+              onAnnounce={(msg, error) => announce(msg, error)}
+            />
+          </section>
+          <section className="mb-6">
+            <FeedbackPanel
+              items={feedbackItems}
+              isAdmin={true}
+              onSubmit={submitFeedback}
+              events={events.map((ev) => ({ id: ev.id, title: ev.title }))}
+              mentors={mentors.map((m) => ({ id: m.id, name: m.name }))}
+            />
+          </section>
           <div className="mb-6 grid gap-3 sm:grid-cols-3">{(Object.keys(kindText) as RecordKind[]).map((kind) => <button key={kind} aria-pressed={recordFilter === kind} onClick={() => setRecordFilter(recordFilter === kind ? '' : kind)} className={`${card} p-4 text-left hover:border-brand ${recordFilter === kind ? 'ring-2 ring-brand' : ''}`}><strong className="block text-2xl font-extrabold">{entries.filter((entry) => entry.kind === kind).length}</strong><span className="text-sm font-bold text-muted">{kindText[kind]} Kayıtları</span></button>)}</div><BlockTitle title="Pilot İşlem Kayıtları" action={recordFilter ? 'Tüm kayıtları göster' : undefined} onAction={() => setRecordFilter('')}/>{records(entries.filter((entry) => !recordFilter || recordFilter === entry.kind), true)}
         </>}
+
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm font-semibold text-muted"><span>KampüsKöprü · Üniversite Kariyer Ağı</span><span>Pilot sürüm · Veriler yalnızca bu tarayıcıda saklanır.</span></footer>
         <SupabaseConfigNotice />
       </main>
     </div>
+
+    {cvBuilderOpen && (
+      <CvBuilderModal
+        initialData={{
+          fullName: profile.name,
+          email: profile.email,
+          phone: profile.phone,
+          department: profile.department,
+          classYear: profile.classYear,
+          gradYear: profile.gradYear ? String(profile.gradYear) : '',
+          city: profile.city,
+          summary: profile.bio,
+          skills: profile.skills,
+          experience: profile.cv,
+          verifiedSkills: endorsedSkillsForProfile,
+        }}
+        onClose={() => setCvBuilderOpen(false)}
+        onSyncProfileCv={(cvText) => {
+          const nextProfile = { ...profile, cv: cvText }
+          if (account) {
+            setAccounts((all) => all.map((a) => (a.id === account.id ? { ...a, profile: nextProfile } : a)))
+          } else {
+            setProfiles((all) => ({ ...all, [role]: nextProfile }))
+          }
+        }}
+        onAnnounce={(msg) => announce(msg)}
+      />
+    )}
     {reviewTarget && <ReviewErrorBoundary onClose={() => setReviewTarget(null)}><MentoringReviewModal appointmentId={reviewTarget.appointmentId} studentId={profile?.email ?? 'demo-student'} alumniId={reviewTarget.alumniId} alumniName={reviewTarget.alumniName} onClose={() => setReviewTarget(null)} onSubmitted={(saved) => { const item = { id: saved?.id ?? 'loc-' + Date.now(), alumniId: reviewTarget.alumniId, rating: saved?.rating ?? 5, comment: saved?.comment ?? '', author: profile?.name ?? 'Öğrenci', createdAt: new Date().toLocaleDateString('tr-TR') }; setLocalReviews((prev) => [item, ...prev]); setAlumniRatings((prev) => { const cur = prev[reviewTarget.alumniId] ?? { avg: 0, count: 0 }; const count = cur.count + 1; const avg = (cur.avg * cur.count + item.rating) / count; return { ...prev, [reviewTarget.alumniId]: { avg, count } } }); setReviewTarget(null); announce('Değerlendirmen kaydedildi!') }} /></ReviewErrorBoundary>}
     {panel?.kind === 'person' && person ? (
       <AlumniProfileModal
         person={person}
         senderName={profile.name}
+        earnedBadges={getProfileBadges(person.id)}
         onClose={() => setPanel(null)}
         onBookCoffee={(al) => booking(al.id)}
         onAnnounce={(msg) => announce(msg)}
         isFollowing={followedIds.includes(person.id)}
         onToggleFollow={(al) => toggleFollow(al.id, al.name)}
+        isSaved={savedItems.some((x) => x.kind === 'alumni' && x.id === person.id)}
+        onToggleSave={(al) => handleToggleSave({ id: al.id, kind: 'alumni', title: al.name, subtitle: [al.title, al.company].filter(Boolean).join(' · '), meta: al.city })}
       />
     ) : panel && <Modal key={panel.kind} title={panel.kind === 'account' ? 'Demo Hesabı' : panel.kind === 'search' ? 'KampüsKöprü’de Ara' : panel.kind === 'notifications' ? 'Bildirimler' : panel.kind === 'booking' ? 'Kahve Molası Randevusu' : panel.kind === 'apply' ? 'Başvuru Formu' : panel.kind === 'person' ? 'Mezun Profili' : panel.kind === 'job' ? 'Kariyer Fırsatı' : 'Etkinlik Detayı'} close={() => setPanel(null)}>
-      {panel.kind === 'account' && <><p className="mb-3 text-sm text-muted">Bir rol seç ve örnek profille giriş yap veya demo profilini kişiselleştir. Kayıtlı hesabın değişmez; ona dönmek için yeniden giriş yap.</p><div className="mb-4 grid gap-2 sm:grid-cols-3">{roles.map((r, i) => <button key={r} aria-pressed={chooseRole === r} onClick={() => { setChooseRole(r); setToast('') }} className={`${button} border ${chooseRole === r ? 'border-brand bg-[#eaf2fc] text-brand' : 'border-line text-navy hover:bg-canvas'}`}><Icon name={i === 2 ? 'shield' : i === 1 ? 'users' : 'user'} size={17}/>{r}</button>)}</div>{(chooseRole === 'Mezun' || chooseRole === '?niversite Y?neticisi') && <div className="mb-4 grid gap-2 rounded-xl border border-line bg-canvas p-3"><p className="text-xs font-bold text-muted">Rol do?rulamas?: {chooseRole === '?niversite Y?neticisi' ? 'yonetici@kampuskopru.edu.tr' : 'mezun@kampuskopru.edu.tr'} (?ifre en az 6 karakter)</p><input className={field} type="email" placeholder="Kurumsal e-posta" value={staffAuthEmail} onChange={(e) => setStaffAuthEmail(e.target.value)}/><input className={field} type="password" placeholder="?ifre" value={staffAuthPass} onChange={(e) => setStaffAuthPass(e.target.value)}/></div>}{create && chooseRole !== 'Üniversite Yöneticisi' ? <form className="grid gap-3" noValidate onSubmit={(e) => {
+      {panel.kind === 'account' && <><p className="mb-3 text-sm text-muted">Bir rol seç ve örnek profille giriş yap veya demo profilini kişiselleştir. Kayıtlı hesabın değişmez; ona dönmek için yeniden giriş yap.</p><div className="mb-4 grid gap-2 sm:grid-cols-3">{roles.map((r, i) => <button key={r} aria-pressed={chooseRole === r} onClick={() => { setChooseRole(r); setStaffAuthEmail(r === 'Üniversite Yöneticisi' ? 'yonetici@kampuskopru.edu.tr' : r === 'Mezun' ? 'mezun@kampuskopru.edu.tr' : ''); setToast('') }} className={`${button} border ${chooseRole === r ? 'border-brand bg-[#eaf2fc] text-brand' : 'border-line text-navy hover:bg-canvas'}`}><Icon name={i === 2 ? 'shield' : i === 1 ? 'users' : 'user'} size={17}/>{r}</button>)}</div>{(chooseRole === 'Mezun' || chooseRole === 'Üniversite Yöneticisi') && <div className="mb-4 grid gap-2 rounded-xl border border-line bg-canvas p-3"><p className="text-xs font-bold text-muted">Rol doğrulaması: {expectedStaffEmail} (şifre en az 6 karakter)</p><input className={field} type="email" placeholder="Kurumsal e-posta" value={staffAuthEmail} onChange={(e) => setStaffAuthEmail(e.target.value)}/><input className={field} type="password" placeholder="Şifre" value={staffAuthPass} onChange={(e) => setStaffAuthPass(e.target.value)}/><button type="button" className={outline} onClick={() => { setStaffAuthEmail(expectedStaffEmail); setStaffAuthPass('demo123') }}>Demo Bilgilerini Doldur</button></div>}{create && chooseRole !== 'Üniversite Yöneticisi' ? <form className="grid gap-3" noValidate onSubmit={(e) => {
         e.preventDefault()
         const data = new FormData(e.currentTarget)
         const name = String(data.get('name')).trim(), department = String(data.get('department')).trim(), email = emailKey(String(data.get('email')))
@@ -671,8 +2440,7 @@ export default function App() {
         setProfiles((all) => ({ ...all, [chooseRole]: { ...all[chooseRole], name, email, department, bio: '' } }))
         signIn(chooseRole)
         announce('Örnek profil güncellendi.')
-      }}><Field label="Ad ve soyad"><input className={field} name="name" required maxLength={64}/></Field><Field label="E-posta"><input className={field} name="email" type="email" required/></Field><Field label="Bölüm"><input className={field} name="department" required maxLength={90}/></Field><div className="flex flex-wrap gap-2"><button className={solid}>Profili Oluştur</button><button type="button" className={outline} onClick={() => setCreate(false)}>Geri Dön</button></div></form> : <div className="flex flex-wrap gap-2"><button className={solid} onClick={() => { if (chooseRole === 'Mezun' || chooseRole === '?niversite Y?neticisi') { const expectedEmail = chooseRole === '?niversite Y?neticisi' ? 'yonetici@kampuskopru.edu.tr' : 'mezun@kampuskopru.edu.tr'; if (staffAuthEmail.trim().toLowerCase() !== expectedEmail || staffAuthPass.trim().length < 6) { announce(`Bu rol i?in ${expectedEmail} ve en az 6 karakter ?ifre gir.`, true); return } } signIn(chooseRole) }}>{chooseRole === 'Üniversite Yöneticisi' ? 'Yönetici Demosu' : 'Demo Girişi Yap'}<Icon name="arrow" size={16}/></button>{chooseRole !== 'Üniversite Yöneticisi' && <button className={outline} onClick={() => { setCreate(true); setToast('') }}>Demo Profili Oluştur</button>}</div>}</>}
-      {panel.kind === 'person' && person && <div className="grid gap-4"><div className="flex items-center gap-3"><Avatar name={person.name} photo={person.photo} big/><div><h3 className="text-xl font-extrabold">{person.name}</h3><p className="text-sm text-muted">{person.title} · {person.company}</p></div></div><p className="text-sm font-semibold text-muted">{person.department} · {person.year} mezunu · {person.city}</p><p className="text-sm leading-relaxed text-muted">{person.bio || 'Bu mezun henüz bir biyografi eklemedi.'}</p><div className="flex flex-wrap gap-2">{person.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div><div className="flex flex-wrap items-center gap-2">{person.mentor ? <button className={solid} onClick={() => booking(person.id)}><Icon name="coffee" size={17}/>Kahve Molası Planla</button> : <Tag color="amber">Şu an mentorluğa kapalı</Tag>}</div>{(() => { const list = localReviews.filter((r) => r.alumniId === person.id); if (!list.length) return null; return <div className="mt-2 space-y-2 border-t border-line pt-4"><h4 className="text-sm font-extrabold">Değerlendirmeler ({list.length})</h4>{list.map((r) => <div key={r.id} className="rounded-xl border border-line bg-canvas p-3 text-sm"><div className="flex items-center justify-between gap-2"><span className="font-extrabold text-amber-700">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span><span className="text-xs text-muted">{r.author} · {r.createdAt}</span></div>{r.comment && <p className="mt-1 text-muted">{r.comment}</p>}</div>)}</div> })()}</div>}
+      }}><Field label="Ad ve soyad"><input className={field} name="name" required maxLength={64}/></Field><Field label="E-posta"><input className={field} name="email" type="email" required/></Field><Field label="Bölüm"><input className={field} name="department" required maxLength={90}/></Field><div className="flex flex-wrap gap-2"><button className={solid}>Profili Oluştur</button><button type="button" className={outline} onClick={() => setCreate(false)}>Geri Dön</button></div></form> : <div className="flex flex-wrap gap-2"><button className={solid} onClick={() => { if (chooseRole === 'Mezun' || chooseRole === 'Üniversite Yöneticisi') { if (staffAuthEmail.trim().toLowerCase() !== expectedStaffEmail || staffAuthPass.trim().length < 6) { announce(`Bu rol için ${expectedStaffEmail} ve en az 6 karakter şifre gir.`, true); return } } signIn(chooseRole) }}>{chooseRole === 'Üniversite Yöneticisi' ? 'Yönetici Demosu' : 'Demo Girişi Yap'}<Icon name="arrow" size={16}/></button>{chooseRole !== 'Üniversite Yöneticisi' && <button className={outline} onClick={() => { setCreate(true); setToast('') }}>Demo Profili Oluştur</button>}</div>}</>}
       {panel.kind === 'booking' && person && (currentBooking && currentBooking.status !== 'Reddedildi' ? <div className={`${card} grid gap-3 p-4`}>
         <div role="status"><h3 className="font-extrabold">{currentBooking.status === 'Onaylandı' ? 'Randevun Onaylandı' : 'Randevu Talebin Alındı'}</h3><p className="mt-1 text-sm text-muted">{currentBooking.status === 'Onaylandı' ? 'Görüşme saatin ayrıldı.' : 'Görüşme, mentor veya yönetici onayından sonra kesinleşir.'}</p></div>
         <p className="text-sm font-semibold text-muted">{person.name} · {currentBooking.date}{currentBooking.minutes ? ` · ${currentBooking.minutes} dakika` : ''}</p>
@@ -702,9 +2470,9 @@ export default function App() {
       }}><p className="text-sm font-extrabold">{job.title} · {job.company}</p><Field label="Ad ve soyad"><input className={field} name="name" defaultValue={profile.name} required maxLength={64}/></Field><Field label="E-posta"><input className={field} type="email" name="email" defaultValue={profile.email} required/></Field><Field label="Başvuru notu"><textarea className={field} name="motivation" required rows={3} maxLength={500} placeholder="Bu fırsatla neden ilgileniyorsun?"/></Field><p className="text-sm text-muted">Bu demo başvurusu şirkete iletilmez.</p><button className={`${solid} justify-self-start`}>Başvuruyu Gönder</button></form>}
       {panel.kind === 'event' && event && <div className="grid gap-3"><h3 className="text-lg font-extrabold">{event.title}</h3><p className="text-sm font-semibold text-muted">{trDate(dateAfter(event.offset), { weekday: 'long', day: 'numeric', month: 'long' })} · {event.hour} · {event.place}</p><p className="text-sm leading-relaxed text-muted">{event.text}</p>{(() => { const entry = existing('registration', event.id); return entry ? <div className="flex flex-wrap items-center gap-3"><Tag color="green"><Icon name="check" size={14}/>Kayıtlısın</Tag><button className={outline} onClick={() => removeEntry(entry, 'Etkinlik kaydın iptal edildi.')}>Kaydı İptal Et</button></div> : <button className={`${solid} justify-self-start`} onClick={() => register(event)}>Etkinliğe Kaydol<Icon name="arrow" size={16}/></button> })()}</div>}
       {panel.kind === 'notifications' && <div className="grid gap-3"><p className="text-sm text-muted">Demo hesabındaki son işlemler ve durumları.</p>{own.length ? [...own].reverse().slice(0, 5).map((e) => <button key={e.key} className={`${outline} justify-between text-left`} onClick={() => go(e.kind === 'mentoring' ? 'coffee' : e.kind === 'application' ? 'jobs' : 'events')}><span>{titleOf(e)} · {e.status}</span><Icon name="chevron" size={16}/></button>) : <Empty>Henüz yeni bildirimin yok.</Empty>}</div>}
-      {panel.kind === 'search' && <div className="grid gap-3"><Field label="Arama terimi"><input className={field} value={globalQuery} onChange={(e) => setGlobalQuery(e.target.value)} placeholder="Örneğin: Elif, staj, YHT"/></Field>{(() => { const q = norm(globalQuery.trim()); const results = [...alumni.map((p) => ({ id: p.id, title: p.name, meta: p.company, kind: 'person' as const })), ...jobs.map((j) => ({ id: j.id, title: j.title, meta: j.company, kind: 'job' as const })), ...events.map((e) => ({ id: e.id, title: e.title, meta: e.place, kind: 'event' as const }))].filter((item) => q && norm(`${item.title} ${item.meta}`).includes(q)); return results.length ? results.map((item) => <button key={item.id} className={`${outline} justify-between text-left`} onClick={() => setPanel({ kind: item.kind, id: item.id })}><span>{item.title}<span className="block text-sm font-medium text-muted">{item.meta}</span></span><Icon name="chevron" size={16}/></button>) : <p className="text-sm text-muted">{q ? 'Eşleşen sonuç bulunamadı.' : 'Sonuçları görmek için bir arama terimi yaz.'}</p> })()}</div>}
+      {panel.kind === 'search' && <div className="grid gap-3"><Field label="Arama terimi"><input className={field} value={globalQuery} onChange={(e) => setGlobalQuery(e.target.value)} placeholder="Örneğin: Elif, staj, YHT"/></Field>{(() => { const q = norm(globalQuery.trim()); const results = [...alumni.map((p) => ({ id: p.id, title: p.name, meta: p.company, kind: 'person' as const })), ...(role !== 'Mezun' ? jobs.map((j) => ({ id: j.id, title: j.title, meta: j.company, kind: 'job' as const })) : []), ...events.map((e) => ({ id: e.id, title: e.title, meta: e.place, kind: 'event' as const }))].filter((item) => q && norm(`${item.title} ${item.meta}`).includes(q)); return results.length ? results.map((item) => <button key={item.id} className={`${outline} justify-between text-left`} onClick={() => setPanel({ kind: item.kind, id: item.id })}><span>{item.title}<span className="block text-sm font-medium text-muted">{item.meta}</span></span><Icon name="chevron" size={16}/></button>) : <p className="text-sm text-muted">{q ? 'Eşleşen sonuç bulunamadı.' : 'Sonuçları görmek için bir arama terimi yaz.'}</p> })()}</div>}
       {toastError && toast && <p role="alert" className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">{toast}</p>}
     </Modal>}
-    {!panel && <div role={toastError ? 'alert' : 'status'} className={`pointer-events-none fixed right-4 bottom-4 left-4 z-50 sm:left-auto ${toast ? 'visible' : 'invisible'}`}>{toast && <div className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold shadow-lg ${toastError ? 'bg-amber-50 text-amber-900' : 'bg-navy text-white'}`}><Icon name={toastError ? 'close' : 'check'} size={18}/>{toast}</div>}</div>}
+    {!panel && <div role={toastError ? 'alert' : 'status'} aria-live={toastError ? 'assertive' : 'polite'} className={`pointer-events-none fixed right-4 bottom-4 left-4 z-50 sm:left-auto ${toast ? 'visible' : 'invisible'}`}>{toast && <div className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold shadow-lg ${toastError ? 'bg-amber-50 text-amber-900' : 'bg-navy text-white'}`}><Icon name={toastError ? 'close' : 'check'} size={18}/>{toast}</div>}</div>}
   </div>
 }
